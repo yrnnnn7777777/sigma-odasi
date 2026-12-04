@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Sığma Odası — işaretli AR deneme</title>
+<style>
+:root{--ink:#1B1B1F;--acc:#C24E22;--line:#E2DED6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#111;color:#fff;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:28px;background:#F6F5F2;color:var(--ink);z-index:5}
+#start h1{font-size:22px;margin:0 0 8px}
+#start ol{padding-left:20px;margin:8px 0 16px}
+#start li{margin:6px 0}
+button{min-height:48px;border-radius:12px;border:1px solid #fff;background:rgba(0,0,0,.35);color:#fff;font-size:16px;font-weight:600;padding:0 16px;cursor:pointer}
+#start button{background:var(--acc);border-color:var(--acc);width:100%}
+#stage{position:relative;width:100%;background:#000;overflow:hidden}
+#stage video,#stage canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#status{position:absolute;left:12px;top:12px;font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.6)}
+#status.ok{background:rgba(31,122,99,.85)}
+#panel{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(16px + env(safe-area-inset-bottom));background:rgba(21,21,23,.86);z-index:3}
+.row{display:flex;gap:10px;align-items:center}
+.row input[type=range]{flex:1;accent-color:var(--acc)}
+#val{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+details{margin-top:14px;font-size:14px;color:#ccc}
+details label{display:flex;gap:10px;align-items:center;margin:8px 0}
+.err{color:#ffb4a8;font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="start">
+<h1>İşaretli AR denemesi</h1>
+<ol>
+<li>İşaret kâğıdını %100 ölçekte yazdır, siyah karenin 18 cm olduğunu ölç.</li>
+<li>Kâğıdı yere düz koy, köşelerinden bantla.</li>
+<li>Telefonu kâğıda doğru tut. Masa kâğıdın tam üstünde belirecek.</li>
+</ol>
+<button onclick="startCam()">Kamerayı aç</button>
+<p class="err" id="err-start" style="color:#B3261E"></p>
+</div>
+
+<div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="gl"></canvas><div id="status">İşaret aranıyor…</div></div>
+
+<div id="panel">
+<div class="row">
+<span style="font-size:14px;color:#ccc">Ölçek</span>
+<input id="scale" type="range" min="0" max="1000" step="1" oninput="setScaleFromSlider()">
+<span id="val"></span>
+</div>
+<div class="steps"><button onclick="stepBy(-1)">− Bir adım küçült</button><button onclick="stepBy(1)">+ Bir adım büyüt</button></div>
+<details>
+<summary>Araştırmacı ayarları</summary>
+<label>Kamera açısı (uzun kenar) <input id="fov" type="range" min="45" max="85" step="1" value="65" oninput="fovChanged()" style="flex:1"><span id="fovv">65°</span></label>
+<label>İşaret kenarı (cm) <input id="msize" type="number" value="18" min="5" max="60" step="0.5" style="width:80px" oninput="sizeChanged()"></label>
+<label><input id="flip" type="checkbox" onchange="flipChanged()"> Masayı ters çevir (masa yerin altında görünüyorsa)</label>
+<label><input id="showScale" type="checkbox" checked onchange="$('val').style.visibility=this.checked?'visible':'hidden'"> Ölçek sayısını göster</label>
+</details>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/cv.js"></script>
+<script src="lib/aruco.js"></script>
+<script src="lib/svd.js"></script>
+<script src="lib/posit1.js"></script>
+<script>
+{
+const STEPS=[0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.15,1.3,1.5,1.8,2.2,2.6,3.0];
+const MIN=0.4,MAX=3.0,MARKER_ID=7;
+const $=id=>document.getElementById(id);
+const vid=$('vid'),glc=$('gl'),stage=$('stage');
+let scale=1.0,markerSize=0.18,fovDeg=65,flip=false;
+let renderer,scene,cam,anchor,tableRoot,table,detector,posit,work,wctx,lastSeen=0,running=false;
+const tPos=new THREE.Vector3(),tQuat=new THREE.Quaternion();let hasPose=false;
+
+function sliderToScale(v){return MIN*Math.pow(MAX/MIN,v/1000);}
+function scaleToSlider(s){return Math.round(1000*Math.log(s/MIN)/Math.log(MAX/MIN));}
+function showScale(){$('val').textContent='×'+scale.toFixed(2).replace('.',',');$('scale').value=scaleToSlider(scale);if(tableRoot)tableRoot.scale.setScalar(scale);}
+function setScaleFromSlider(){scale=sliderToScale(+$('scale').value);showScale();}
+function nextStep(s,d){
+ if(d>0){const n=STEPS.find(v=>v>s+1e-3);return n===undefined?STEPS[STEPS.length-1]:n;}
+ const p=[...STEPS].reverse().find(v=>v<s-1e-3);return p===undefined?STEPS[0]:p;}
+function stepBy(d){scale=nextStep(scale,d);showScale();}
+function fovChanged(){fovDeg=+$('fov').value;$('fovv').textContent=fovDeg+'°';setupCamera();}
+function sizeChanged(){const v=parseFloat($('msize').value);if(v>0){markerSize=v/100;setupPosit();}}
+function flipChanged(){flip=$('flip').checked;if(table)table.rotation.x=flip?-Math.PI/2:Math.PI/2;}
+
+function buildTable(){
+ const g=new THREE.Group();
+ const W=0.80,D=0.60,H=0.75,T=0.03,L=0.04;
+ const wood=new THREE.MeshStandardMaterial({color:0xC9A27A,roughness:.65});
+ const dark=new THREE.MeshStandardMaterial({color:0x2E2E33,roughness:.5});
+ const top=new THREE.Mesh(new THREE.BoxGeometry(W,T,D),wood);top.position.y=H-T/2;g.add(top);
+ for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const l=new THREE.Mesh(new THREE.BoxGeometry(L,H-T,L),dark);l.position.set(sx*(W/2-L/2),(H-T)/2,sz*(D/2-L/2));g.add(l);}
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(W*1.15,D*1.25),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
+ sh.rotation.x=-Math.PI/2;sh.position.y=0.002;g.add(sh);
+ return g;
+}
+function setupPosit(){if(work)posit=new POS.Posit(markerSize,focal());}
+function focal(){const longSide=Math.max(work.width,work.height);return (longSide/2)/Math.tan(fovDeg*Math.PI/360);}
+function setupCamera(){
+ if(!work)return;
+ const f=focal();
+ cam.fov=2*Math.atan((work.height/2)/f)*180/Math.PI;cam.aspect=work.width/work.height;cam.updateProjectionMatrix();
+ setupPosit();
+}
+function layout(){
+ const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
+ stage.style.height=(stage.clientWidth*vh/vw)+'px';
+ renderer.setSize(stage.clientWidth,stage.clientHeight,false);
+}
+async function startCam(){
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  vid.srcObject=stream;await vid.play();
+ }catch(e){$('err-start').textContent='Kamera açılamadı: '+(e.message||e.name)+'. Safari ayarlarından kamera iznini kontrol et.';return;}
+ $('start').style.display='none';
+ renderer=new THREE.WebGLRenderer({canvas:glc,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ scene=new THREE.Scene();
+ scene.add(new THREE.HemisphereLight(0xffffff,0x444444,0.75));
+ const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(1,2,1.5);scene.add(dl);
+ cam=new THREE.PerspectiveCamera(45,1,0.01,100);
+ anchor=new THREE.Group();anchor.matrixAutoUpdate=false;anchor.visible=false;scene.add(anchor);
+ tableRoot=new THREE.Group();anchor.add(tableRoot);
+ table=buildTable();table.rotation.x=Math.PI/2;tableRoot.add(table);
+ const vw=vid.videoWidth,vh=vid.videoHeight,k=Math.min(1,640/Math.max(vw,vh));
+ work=document.createElement('canvas');work.width=Math.round(vw*k);work.height=Math.round(vh*k);
+ wctx=work.getContext('2d',{willReadFrequently:true});
+ detector=new AR.Detector({dictionaryName:'ARUCO'});
+ setupCamera();layout();window.addEventListener('resize',layout);showScale();
+ running=true;requestAnimationFrame(loop);
+}
+const A=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),Sc=new THREE.Vector3();
+function loop(now){
+ if(!running)return;
+ if(vid.readyState>=2){
+  wctx.drawImage(vid,0,0,work.width,work.height);
+  const img=wctx.getImageData(0,0,work.width,work.height);
+  const ms=detector.detect(img).filter(m=>m.id===MARKER_ID);
+  if(ms.length){
+   const W=work.width,H=work.height;
+   const pose=posit.pose(ms[0].corners.map(p=>({x:p.x-W/2,y:H/2-p.y})));
+   const R=pose.bestRotation,t=pose.bestTranslation;
+   A.set(R[0][0],R[0][1],-R[0][2],t[0], R[1][0],R[1][1],-R[1][2],t[1], -R[2][0],-R[2][1],R[2][2],-t[2], 0,0,0,1);
+   A.decompose(P,Q,Sc);
+   if(!hasPose){tPos.copy(P);tQuat.copy(Q);hasPose=true;}else{tPos.lerp(P,.45);tQuat.slerp(Q,.45);}
+   lastSeen=now;
+  }
+  const seen=hasPose&&now-lastSeen<600;
+  anchor.visible=seen;
+  if(seen){anchor.matrix.compose(tPos,tQuat,new THREE.Vector3(1,1,1));anchor.matrixWorldNeedsUpdate=true;}
+  $('status').textContent=seen?'İşaret bulundu':'İşaret aranıyor…';$('status').className=seen?'ok':'';
+  renderer.render(scene,cam);
+ }
+ requestAnimationFrame(loop);
+}
+Object.assign(window,{startCam,setScaleFromSlider,stepBy,fovChanged,sizeChanged,flipChanged,$});
+}
+</script>
+</body>
+</html>

@@ -22,3 +22,12 @@ Yayınlama (ücretsiz, Windows'tan)
 
 Önce kendinle dene: "Başla", sonra görsele dokun; masa odada belirmeli.
 Kayıt: oturum sonunda "Kaydı indir (CSV)" ya da "panoya kopyala".
+
+--- İŞARETLİ AR DENEMESİ (prototip) ---
+Adres: https://yrnnnn7777777.github.io/sigma-odasi/ar.html
+1. isaret/sigma-isaret-A4-18cm.pdf dosyasını %100 ("Gerçek boyut") yazdır; siyah kare 18 cm olmalı.
+2. Kâğıdı yere düz koy, köşelerinden bantla.
+3. Sayfayı iPhone Safari'de aç, "Kamerayı aç", kamera iznine "İzin ver".
+4. Telefonu kâğıda doğru tut: masa kâğıdın üstünde belirir. Kaydırıcı ya da +/- ile ölçek değişir.
+Araştırmacı ayarları: kamera açısı (masa yüksekliği gerçeğe uymuyorsa ayarla), işaret boyutu, ters çevir.
+Kütüphaneler: js-aruco2 (MIT) ve three.js (MIT), lib/ klasöründe.
