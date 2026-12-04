@@ -3,60 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Sığma Odası — işaretli AR deneme</title>
+<title>Sığma Odası — AR deney</title>
 <style>
-:root{--ink:#1B1B1F;--acc:#C24E22;--line:#E2DED6}
+:root{--ink:#1B1B1F;--mute:#5F5C55;--line:#E2DED6;--acc:#C24E22;--paper:#F6F5F2}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#111;color:#fff;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:28px;background:#F6F5F2;color:var(--ink);z-index:5}
-#start h1{font-size:22px;margin:0 0 8px}
-#start ol{padding-left:20px;margin:8px 0 16px}
-#start li{margin:6px 0}
-button{min-height:48px;border-radius:12px;border:1px solid #fff;background:rgba(0,0,0,.35);color:#fff;font-size:16px;font-weight:600;padding:0 16px;cursor:pointer}
-#start button{background:var(--acc);border-color:var(--acc);width:100%}
-#stage{position:relative;width:100%;background:#000;overflow:hidden}
-#stage video,#stage canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-#status{position:absolute;left:12px;top:12px;font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.6)}
-#status.ok{background:rgba(31,122,99,.85)}
-#panel{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(16px + env(safe-area-inset-bottom));background:rgba(21,21,23,.86);z-index:3}
-.row{display:flex;gap:10px;align-items:center}
-.row input[type=range]{flex:1;accent-color:var(--acc)}
-#val{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
-.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-details{margin-top:14px;font-size:14px;color:#ccc}
-details label{display:flex;gap:10px;align-items:center;margin:8px 0}
-.err{color:#ffb4a8;font-size:14px;margin-top:8px}
+html,body{margin:0;height:100%;background:#111;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+#stage{position:fixed;inset:0;background:#000;overflow:hidden}
+#stage video,#stage canvas{position:absolute;left:0;top:0}
+#status{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;z-index:4;display:none}
+#status.ok{background:rgba(31,122,99,.9)}
+.page{position:fixed;inset:0;overflow:auto;background:var(--paper);z-index:6;padding:20px 18px 40px}
+.page .in{max-width:520px;margin:0 auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.97);border-radius:18px 18px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));max-height:62vh;overflow:auto;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
+.sheet.min .body{display:none}
+.hidden{display:none!important}
+h1{font-size:22px;margin:4px 0 6px}
+h2{font-size:18px;margin:4px 0 6px}
+.sub,.note{color:var(--mute);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input[type=text],input[type=number]{width:100%;min-height:44px;border:1px solid #D3CEC4;border-radius:10px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:center;color:var(--ink);margin:8px 0}
+.check input{width:22px;height:22px}
+button{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:16px;font-weight:600;margin-top:10px;cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-size:12.5px;padding:4px 10px;border-radius:999px;background:#EFECE6}
+.pill.on{background:var(--ink);color:#fff}
+.toggle{margin:0 0 0 auto;width:auto;min-height:36px;padding:0 12px;font-size:14px;border-color:#CFC9BE}
+.q{font-size:17px;font-weight:600;margin:12px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{width:auto;min-height:42px;margin:0;padding:0 13px;border-radius:999px;border:1px solid #CFC9BE;font-weight:500;font-size:15px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.err{color:#B3261E;font-size:14px;min-height:18px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+details{margin-top:10px}
 </style>
 </head>
 <body>
-<div id="start">
-<h1>İşaretli AR denemesi</h1>
-<ol>
-<li>İşaret kâğıdını %100 ölçekte yazdır, siyah karenin 18 cm olduğunu ölç.</li>
-<li>Kâğıdı yere düz koy, köşelerinden bantla.</li>
-<li>Telefonu kâğıda doğru tut. Masa kâğıdın tam üstünde belirecek.</li>
-</ol>
-<button onclick="startCam()">Kamerayı aç</button>
-<p class="err" id="err-start" style="color:#B3261E"></p>
-</div>
+<div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="gl"></canvas></div>
+<div id="status">İşaret aranıyor…</div>
 
-<div id="stage"><video id="vid" playsinline muted autoplay></video><canvas id="gl"></canvas><div id="status">İşaret aranıyor…</div></div>
-
-<div id="panel">
-<div class="row">
-<span style="font-size:14px;color:#ccc">Ölçek</span>
-<input id="scale" type="range" min="0" max="1000" step="1" oninput="setScaleFromSlider()">
-<span id="val"></span>
+<section class="page" id="p-intro"><div class="in">
+<h1>Sığma Odası</h1>
+<p class="sub">Bir masanın ölçeği değiştikçe ne olduğunu birlikte arıyoruz.</p>
+<div class="card">
+<label for="kod">Katılımcı kodu</label><input id="kod" type="text" placeholder="K-01" autocomplete="off">
+<div class="row3">
+<div><label for="boy">Boy (cm)</label><input id="boy" type="number" inputmode="numeric"></div>
+<div><label for="diz">Diz arkası (cm)</label><input id="diz" type="number" inputmode="numeric"></div>
+<div><label for="dirsek">Dirsek (cm)</label><input id="dirsek" type="number" inputmode="numeric"></div>
 </div>
-<div class="steps"><button onclick="stepBy(-1)">− Bir adım küçült</button><button onclick="stepBy(1)">+ Bir adım büyüt</button></div>
-<details>
-<summary>Araştırmacı ayarları</summary>
-<label>Kamera açısı (uzun kenar) <input id="fov" type="range" min="45" max="85" step="1" value="65" oninput="fovChanged()" style="flex:1"><span id="fovv">65°</span></label>
-<label>İşaret kenarı (cm) <input id="msize" type="number" value="18" min="5" max="60" step="0.5" style="width:80px" oninput="sizeChanged()"></label>
-<label><input id="flip" type="checkbox" onchange="flipChanged()"> Masayı ters çevir (masa yerin altında görünüyorsa)</label>
-<label><input id="showScale" type="checkbox" checked onchange="$('val').style.visibility=this.checked?'visible':'hidden'"> Ölçek sayısını göster</label>
+<label>Bu oturumdaki konumlar</label>
+<label class="check"><input type="checkbox" id="p-ayakta" checked>Ayakta</label>
+<label class="check"><input type="checkbox" id="p-sandalye" checked>Sandalyede</label>
+<label class="check"><input type="checkbox" id="p-yerde" checked>Yerde</label>
+<label class="check" style="align-items:flex-start;margin-top:12px"><input id="onam" type="checkbox">Onam formunu okudum, ses ve video kaydına izin veriyorum.</label>
+<details><summary class="note">Araştırmacı ayarları</summary>
+<label>İşaret kenarı (cm)</label><input id="msize" type="number" value="18" step="0.5">
+<label>İşaretlerin merkeze uzaklığı (m)</label><input id="mdist" type="number" value="1.0" step="0.05">
+<label>Kamera açısı, uzun kenar (derece)</label><input id="fov" type="number" value="65" step="1">
+<label class="check"><input type="checkbox" id="flip">Masayı ters çevir (yerin altında görünüyorsa)</label>
 </details>
+<div class="err" id="err-intro"></div>
+<button class="primary" onclick="startSession()">Kamerayı aç ve başla</button>
 </div>
+<p class="note">Bu bölümü araştırmacı doldurur. Kamera izni istendiğinde "İzin ver"e dokun.</p>
+</div></section>
+
+<section class="sheet hidden" id="s-brief"><div class="body">
+<h2>Başlamadan önce</h2>
+<p>Burada doğru bir cevap yok. Ne bildiğini değil, <b>ne gördüğünü ve hissettiğini</b> söyle.</p>
+<p>Masa adım adım değişecek. Her adımda masaya telefondan bak, etrafında dolaş, yanına otur ya da eğil. Yerdeki kâğıtlardan en az biri ekranda kalsın.</p>
+<button class="primary" onclick="nextPosture()">Anladım</button>
+</div></section>
+
+<section class="sheet hidden" id="s-posture"><div class="body">
+<p class="note" id="post-count"></p>
+<h2 id="post-name"></h2>
+<p id="post-desc"></p>
+<button class="primary" onclick="beginTour(0)">Hazırım</button>
+</div></section>
+
+<section class="sheet hidden" id="s-step">
+<div class="bar"><span class="pill on" id="pill-post"></span><span class="pill" id="pill-dir"></span><span class="pill" id="pill-n"></span><button class="toggle" id="tog" onclick="toggleSheet()">Gizle</button></div>
+<div class="body">
+<p class="q">Bu masayla şu an ne yapardın?</p>
+<div class="chips" id="chips"></div>
+<input id="baska" type="text" placeholder="Başka bir şey" style="margin-top:10px" oninput="$('err-step').textContent=''">
+<div class="err" id="err-step"></div>
+<button class="primary" onclick="nextStep()">Sonraki adım</button>
+</div>
+</section>
+
+<section class="sheet hidden" id="s-ask"><div class="body">
+<p class="note" id="ask-change"></p>
+<p class="q">Şu an ne fark ettin? Bedeninde ne oldu?</p>
+<p class="note">Yüksek sesle anlat, araştırmacı kaydediyor. İstersen birkaç kelime de yaz.</p>
+<input id="not" type="text" placeholder="Birkaç kelime">
+<button class="primary" onclick="saveAsk()">Devam</button>
+</div></section>
+
+<section class="page hidden" id="p-done"><div class="in">
+<h1>Teşekkürler</h1>
+<p class="sub">Değişimlerin aşağıda. Sence bu seni anlatıyor mu?</p>
+<div class="card"><table id="sum"></table></div>
+<button class="primary" onclick="shareCSV()">Kaydı paylaş (Mail, WhatsApp, Dosyalar…)</button>
+<button onclick="downloadCSV()">Kaydı indir (CSV)</button>
+<button onclick="copyCSV()">Kaydı panoya kopyala</button>
+<button onclick="location.reload()">Yeni katılımcı</button>
+<p class="note" id="copied"></p>
+</div></section>
 
 <script src="lib/three.min.js"></script>
 <script src="lib/cv.js"></script>
@@ -65,96 +124,141 @@ details label{display:flex;gap:10px;align-items:center;margin:8px 0}
 <script src="lib/posit1.js"></script>
 <script>
 {
-const STEPS=[0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.15,1.3,1.5,1.8,2.2,2.6,3.0];
-const MIN=0.4,MAX=3.0,MARKER_ID=7;
+const SCALES=[0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.15,1.3,1.5,1.8,2.2,2.6,3.0];
+const BASE=6;
+const MARKERS={7:['Merkez',0,0],476:['Arka',0,1],628:['Sağ',1,0],385:['Ön',0,-1],16:['Sol',-1,0]};
+const POSTURES={ayakta:['Ayakta','Masaya ayakta bak, etrafında dolaş.'],sandalye:['Sandalyede','Masanın yanına bir sandalye koy, otur ve oradan bak.'],yerde:['Yerde','Masanın yanında yere otur ve oradan bak.']};
+const TOURS=[{key:'buyutme',label:'Büyüyor',dir:+1},{key:'kucultme',label:'Küçülüyor',dir:-1}];
+const CHIPS=['Başında oturup çalışırım','Önünde ayakta çalışırım','Altına girerim','Üstüne otururum','Üstüne çıkarım','Ayağımı uzatırım','Etrafından dolaşırım','Odaya sığmıyor','Hiçbir şey yapamam'];
 const $=id=>document.getElementById(id);
-const vid=$('vid'),glc=$('gl'),stage=$('stage');
-let scale=1.0,markerSize=0.18,fovDeg=65,flip=false;
-let renderer,scene,cam,anchor,tableRoot,table,detector,posit,work,wctx,lastSeen=0,running=false;
-const tPos=new THREE.Vector3(),tQuat=new THREE.Quaternion();let hasPose=false;
+const S={kod:'',boy:'',diz:'',dirsek:'',order:[],pi:-1,ti:0,step:BASE,prev:null,sel:[],log:[]};
+let markerSize=0.18,mdist=1.0,fovDeg=65,flip=false;
 
-function sliderToScale(v){return MIN*Math.pow(MAX/MIN,v/1000);}
-function scaleToSlider(s){return Math.round(1000*Math.log(s/MIN)/Math.log(MAX/MIN));}
-function showScale(){$('val').textContent='×'+scale.toFixed(2).replace('.',',');$('scale').value=scaleToSlider(scale);if(tableRoot)tableRoot.scale.setScalar(scale);}
-function setScaleFromSlider(){scale=sliderToScale(+$('scale').value);showScale();}
-function nextStep(s,d){
- if(d>0){const n=STEPS.find(v=>v>s+1e-3);return n===undefined?STEPS[STEPS.length-1]:n;}
- const p=[...STEPS].reverse().find(v=>v<s-1e-3);return p===undefined?STEPS[0]:p;}
-function stepBy(d){scale=nextStep(scale,d);showScale();}
-function fovChanged(){fovDeg=+$('fov').value;$('fovv').textContent=fovDeg+'°';setupCamera();}
-function sizeChanged(){const v=parseFloat($('msize').value);if(v>0){markerSize=v/100;setupPosit();}}
-function flipChanged(){flip=$('flip').checked;if(table)table.rotation.x=flip?-Math.PI/2:Math.PI/2;}
-
+/* ---------- AR ---------- */
+const vid=$('vid'),glc=$('gl');
+let renderer,scene,cam,anchor,tableRoot,table,detector,posit,work,wctx,lastSeen=0,hasPose=false,showTable=false,seenName='';
+const tPos=new THREE.Vector3(),tQuat=new THREE.Quaternion();
+const Mi=new THREE.Matrix4(),Off=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),Sc=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1);
 function buildTable(){
- const g=new THREE.Group();
- const W=0.80,D=0.60,H=0.75,T=0.03,L=0.04;
- const wood=new THREE.MeshStandardMaterial({color:0xC9A27A,roughness:.65});
- const dark=new THREE.MeshStandardMaterial({color:0x2E2E33,roughness:.5});
+ const g=new THREE.Group(),W=0.80,D=0.60,H=0.75,T=0.03,L=0.04;
+ const wood=new THREE.MeshStandardMaterial({color:0xB98E64,roughness:.65}),dark=new THREE.MeshStandardMaterial({color:0x2E2E33,roughness:.5});
  const top=new THREE.Mesh(new THREE.BoxGeometry(W,T,D),wood);top.position.y=H-T/2;g.add(top);
  for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const l=new THREE.Mesh(new THREE.BoxGeometry(L,H-T,L),dark);l.position.set(sx*(W/2-L/2),(H-T)/2,sz*(D/2-L/2));g.add(l);}
- const sh=new THREE.Mesh(new THREE.PlaneGeometry(W*1.15,D*1.25),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));
- sh.rotation.x=-Math.PI/2;sh.position.y=0.002;g.add(sh);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(W*1.15,D*1.25),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.25,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;g.add(sh);
  return g;
 }
-function setupPosit(){if(work)posit=new POS.Posit(markerSize,focal());}
-function focal(){const longSide=Math.max(work.width,work.height);return (longSide/2)/Math.tan(fovDeg*Math.PI/360);}
-function setupCamera(){
- if(!work)return;
- const f=focal();
- cam.fov=2*Math.atan((work.height/2)/f)*180/Math.PI;cam.aspect=work.width/work.height;cam.updateProjectionMatrix();
- setupPosit();
-}
+function focal(){return (Math.max(work.width,work.height)/2)/Math.tan(fovDeg*Math.PI/360);}
+function setupCamera(){const f=focal();cam.fov=2*Math.atan((work.height/2)/f)*180/Math.PI;cam.aspect=work.width/work.height;cam.updateProjectionMatrix();posit=new POS.Posit(markerSize,f);}
 function layout(){
  const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
- stage.style.height=(stage.clientWidth*vh/vw)+'px';
- renderer.setSize(stage.clientWidth,stage.clientHeight,false);
+ const W=innerWidth,H=innerHeight,k=Math.max(W/vw,H/vh),dw=vw*k,dh=vh*k,l=(W-dw)/2,t=(H-dh)/2;
+ for(const el of [vid,glc]){el.style.width=dw+'px';el.style.height=dh+'px';el.style.left=l+'px';el.style.top=t+'px';}
+ renderer.setSize(dw,dh,false);
 }
-async function startCam(){
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  vid.srcObject=stream;await vid.play();
- }catch(e){$('err-start').textContent='Kamera açılamadı: '+(e.message||e.name)+'. Safari ayarlarından kamera iznini kontrol et.';return;}
- $('start').style.display='none';
+async function startAR(){
+ const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+ vid.srcObject=stream;await vid.play();
  renderer=new THREE.WebGLRenderer({canvas:glc,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
- scene=new THREE.Scene();
- scene.add(new THREE.HemisphereLight(0xffffff,0x444444,0.75));
- const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(1,2,1.5);scene.add(dl);
- cam=new THREE.PerspectiveCamera(45,1,0.01,100);
+ scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x444444,.75));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(1,2,1.5);scene.add(dl);
+ cam=new THREE.PerspectiveCamera(45,1,.01,100);
  anchor=new THREE.Group();anchor.matrixAutoUpdate=false;anchor.visible=false;scene.add(anchor);
- tableRoot=new THREE.Group();anchor.add(tableRoot);
- table=buildTable();table.rotation.x=Math.PI/2;tableRoot.add(table);
+ tableRoot=new THREE.Group();anchor.add(tableRoot);table=buildTable();table.rotation.x=flip?-Math.PI/2:Math.PI/2;tableRoot.add(table);
  const vw=vid.videoWidth,vh=vid.videoHeight,k=Math.min(1,640/Math.max(vw,vh));
- work=document.createElement('canvas');work.width=Math.round(vw*k);work.height=Math.round(vh*k);
- wctx=work.getContext('2d',{willReadFrequently:true});
+ work=document.createElement('canvas');work.width=Math.round(vw*k);work.height=Math.round(vh*k);wctx=work.getContext('2d',{willReadFrequently:true});
  detector=new AR.Detector({dictionaryName:'ARUCO'});
- setupCamera();layout();window.addEventListener('resize',layout);showScale();
- running=true;requestAnimationFrame(loop);
+ setupCamera();layout();addEventListener('resize',layout);$('status').style.display='block';
+ requestAnimationFrame(loop);
 }
-const A=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),Sc=new THREE.Vector3();
 function loop(now){
- if(!running)return;
  if(vid.readyState>=2){
   wctx.drawImage(vid,0,0,work.width,work.height);
-  const img=wctx.getImageData(0,0,work.width,work.height);
-  const ms=detector.detect(img).filter(m=>m.id===MARKER_ID);
+  const ms=detector.detect(wctx.getImageData(0,0,work.width,work.height)).filter(m=>MARKERS[m.id]);
   if(ms.length){
-   const W=work.width,H=work.height;
-   const pose=posit.pose(ms[0].corners.map(p=>({x:p.x-W/2,y:H/2-p.y})));
-   const R=pose.bestRotation,t=pose.bestTranslation;
-   A.set(R[0][0],R[0][1],-R[0][2],t[0], R[1][0],R[1][1],-R[1][2],t[1], -R[2][0],-R[2][1],R[2][2],-t[2], 0,0,0,1);
-   A.decompose(P,Q,Sc);
-   if(!hasPose){tPos.copy(P);tQuat.copy(Q);hasPose=true;}else{tPos.lerp(P,.45);tQuat.slerp(Q,.45);}
-   lastSeen=now;
+   const area=m=>{const c=m.corners;let a=0;for(let i=0;i<4;i++){const p=c[i],q=c[(i+1)%4];a+=p.x*q.y-q.x*p.y;}return Math.abs(a);};
+   ms.sort((a,b)=>area(b)-area(a));const m=ms[0],W=work.width,H=work.height;
+   const pose=posit.pose(m.corners.map(p=>({x:p.x-W/2,y:H/2-p.y}))),R=pose.bestRotation,t=pose.bestTranslation;
+   Mi.set(R[0][0],R[0][1],-R[0][2],t[0], R[1][0],R[1][1],-R[1][2],t[1], -R[2][0],-R[2][1],R[2][2],-t[2], 0,0,0,1);
+   const [,dx,dy]=MARKERS[m.id];Off.makeTranslation(-dx*mdist,-dy*mdist,0);Mi.multiply(Off);
+   Mi.decompose(P,Q,Sc);
+   if(!hasPose||seenName!==MARKERS[m.id][0]&&now-lastSeen>300){tPos.copy(P);tQuat.copy(Q);hasPose=true;}else{tPos.lerp(P,.45);tQuat.slerp(Q,.45);}
+   seenName=MARKERS[m.id][0];lastSeen=now;
   }
   const seen=hasPose&&now-lastSeen<600;
-  anchor.visible=seen;
-  if(seen){anchor.matrix.compose(tPos,tQuat,new THREE.Vector3(1,1,1));anchor.matrixWorldNeedsUpdate=true;}
-  $('status').textContent=seen?'İşaret bulundu':'İşaret aranıyor…';$('status').className=seen?'ok':'';
+  anchor.visible=seen&&showTable;
+  if(seen)anchor.matrix.compose(tPos,tQuat,ONE);
+  $('status').textContent=seen?'İşaret: '+seenName:'Yerdeki kâğıtlardan birini ekranda tut';$('status').className=seen?'ok':'';
   renderer.render(scene,cam);
  }
  requestAnimationFrame(loop);
 }
-Object.assign(window,{startCam,setScaleFromSlider,stepBy,fovChanged,sizeChanged,flipChanged,$});
+function setScale(s){tableRoot.scale.setScalar(s);}
+
+/* ---------- Deney akışı ---------- */
+function show(id){for(const s of document.querySelectorAll('.sheet,.page'))s.classList.add('hidden');$(id).classList.remove('hidden');$(id).classList.remove('min');if($('tog'))$('tog').textContent='Gizle';}
+function toggleSheet(){const s=$('s-step');s.classList.toggle('min');$('tog').textContent=s.classList.contains('min')?'Soruyu göster':'Gizle';}
+function seeded(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%10000)/10000;};}
+function persist(){try{localStorage.setItem('sigma_ar_'+S.kod,JSON.stringify(S));}catch(e){}}
+function rec(olay,extra){
+ const inStep=S.pi>=0&&S.pi<S.order.length;
+ S.log.push(Object.assign({kod:S.kod,boy:S.boy,diz:S.diz,dirsek:S.dirsek,konum:inStep?S.order[S.pi]:'',tur:inStep?TOURS[S.ti].key:'',adim:inStep?S.step+1:'',olcek:inStep?SCALES[S.step]:'',olay,secimler:'',baska:'',degisim:'',onceki:'',not:'',isaret:seenName,zaman:new Date().toISOString()},extra||{}));
+ persist();
+}
+async function startSession(){
+ const kod=$('kod').value.trim(),chosen=Object.keys(POSTURES).filter(k=>$('p-'+k).checked);
+ if(!kod){$('err-intro').textContent='Katılımcı kodunu gir';return;}
+ if(!chosen.length){$('err-intro').textContent='En az bir konum seç';return;}
+ if(!$('onam').checked){$('err-intro').textContent='Onam kutusu işaretlenmeli';return;}
+ markerSize=(parseFloat($('msize').value)||18)/100;mdist=parseFloat($('mdist').value)||1;fovDeg=parseFloat($('fov').value)||65;flip=$('flip').checked;
+ S.kod=kod;S.boy=$('boy').value;S.diz=$('diz').value;S.dirsek=$('dirsek').value;
+ const r=seeded(kod);S.order=chosen.map(k=>[k,r()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
+ try{await startAR();}catch(e){$('err-intro').textContent='Kamera açılamadı: '+(e.message||e.name)+'. Safari ayarlarından kamera iznini kontrol et.';return;}
+ rec('baslangic',{not:'isaret '+markerSize*100+' cm, uzaklik '+mdist+' m, aci '+fovDeg});
+ showTable=false;show('s-brief');
+}
+function nextPosture(){
+ S.pi++;if(S.pi>=S.order.length){finish();return;}
+ const [n,d]=POSTURES[S.order[S.pi]];
+ $('post-count').textContent='Konum '+(S.pi+1)+' / '+S.order.length;$('post-name').textContent=n;$('post-desc').textContent=d;
+ showTable=false;show('s-posture');
+}
+function beginTour(ti){S.ti=ti;S.step=BASE;S.prev=null;renderStep();}
+function renderStep(){
+ const t=TOURS[S.ti];setScale(SCALES[S.step]);showTable=true;
+ $('pill-post').textContent=POSTURES[S.order[S.pi]][0];$('pill-dir').textContent=t.label;
+ const total=t.dir>0?SCALES.length-BASE:BASE+1;$('pill-n').textContent='Adım '+(Math.abs(S.step-BASE)+1)+' / '+total;
+ S.sel=[];$('baska').value='';$('err-step').textContent='';$('chips').innerHTML='';
+ CHIPS.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=c;b.onclick=()=>{const i=S.sel.indexOf(c);if(i<0)S.sel.push(c);else S.sel.splice(i,1);b.classList.toggle('on',i<0);$('err-step').textContent='';};$('chips').appendChild(b);});
+ show('s-step');
+}
+function key(sel,extra){return sel.slice().sort().join('|')+(extra?'|+'+extra.toLowerCase():'');}
+function nextStep(){
+ const extra=$('baska').value.trim();
+ if(!S.sel.length&&!extra){$('err-step').textContent='En az birini seç ya da yaz';if($('s-step').classList.contains('min'))toggleSheet();return;}
+ const k=key(S.sel,extra),changed=S.prev!==null&&k!==S.prev.k,label=S.sel.concat(extra?[extra]:[]).join(', ');
+ rec('adim',{secimler:S.sel.join('|'),baska:extra,degisim:S.prev===null?'':(changed?'1':'0'),onceki:S.prev?S.prev.label:''});
+ if(changed){$('ask-change').textContent='Önce: '+S.prev.label+'  →  Şimdi: '+label;$('not').value='';S.prev={k,label};show('s-ask');return;}
+ S.prev={k,label};advance();
+}
+function saveAsk(){rec('degisim_notu',{not:$('not').value.trim()});advance();}
+function advance(){
+ const t=TOURS[S.ti],nx=S.step+t.dir;
+ if(nx>=0&&nx<SCALES.length){S.step=nx;renderStep();return;}
+ if(S.ti===0){beginTour(1);return;}
+ nextPosture();
+}
+function finish(){
+ rec('bitis');showTable=false;
+ const rows=S.log.filter(r=>r.olay==='adim'&&r.degisim==='1'),tb=$('sum');
+ tb.innerHTML='<tr><th>Konum</th><th>Ölçek</th><th>Değişim</th></tr>';
+ if(!rows.length){tb.insertAdjacentHTML('beforeend','<tr><td colspan="3">Değişim işaretlenmedi</td></tr>');}
+ rows.forEach(r=>{const tr=document.createElement('tr');[POSTURES[r.konum]?POSTURES[r.konum][0]:r.konum,'×'+String(r.olcek).replace('.',','),r.onceki+' → '+[r.secimler.replace(/\|/g,', '),r.baska].filter(Boolean).join(', ')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});tb.appendChild(tr);});
+ show('p-done');
+}
+function csv(){const k=['kod','boy','diz','dirsek','konum','tur','adim','olcek','olay','secimler','baska','degisim','onceki','not','isaret','zaman'];return k.join(',')+'\n'+S.log.map(r=>k.map(x=>'"'+String(r[x]??'').replace(/"/g,'""')+'"').join(',')).join('\n');}
+function shareCSV(){const f=new File(['﻿'+csv()],'sigma_'+S.kod+'.csv',{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Sığma kaydı '+S.kod}).catch(e=>{if(e.name!=='AbortError')$('copied').textContent='Paylaşılamadı, indirmeyi ya da kopyalamayı dene';});else $('copied').textContent='Bu tarayıcı dosya paylaşımını desteklemiyor, indirmeyi ya da kopyalamayı dene';}
+function downloadCSV(){const b=new Blob(['﻿'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sigma_'+S.kod+'.csv';a.click();}
+function copyCSV(){navigator.clipboard.writeText(csv()).then(()=>{$('copied').textContent='Panoya kopyalandı';},()=>{$('copied').textContent='Kopyalanamadı, indirmeyi dene';});}
+Object.assign(window,{startSession,nextPosture,beginTour,nextStep,saveAsk,toggleSheet,shareCSV,downloadCSV,copyCSV,$,S});
 }
 </script>
 </body>
