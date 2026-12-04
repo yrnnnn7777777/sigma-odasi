@@ -126,6 +126,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertic
 <h1>Teşekkürler</h1>
 <p class="sub">Değişimlerin aşağıda. Sence bu seni anlatıyor mu?</p>
 <div class="card"><table id="sum"></table></div>
+<button class="primary" onclick="shareCSV()">Kaydı paylaş (AirDrop, Mail, WhatsApp…)</button>
 <button class="dark" onclick="downloadCSV()">Kaydı indir (CSV)</button>
 <button onclick="copyCSV()">Kaydı panoya kopyala</button>
 <button onclick="if(confirm('Yeni katılımcıya geçilsin mi?'))location.reload()">Yeni katılımcı</button>
@@ -210,8 +211,13 @@ function finish(){
 }
 function csv(){const k=['kod','boy','diz','dirsek','konum','tur','adim','olcek','olay','secimler','baska','degisim','onceki','not','bilgi','zaman'];return k.join(',')+'\n'+S.log.map(r=>k.map(x=>'"'+String(r[x]??'').replace(/"/g,'""')+'"').join(',')).join('\n');}
 function downloadCSV(){const b=new Blob(['﻿'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sigma_'+S.kod+'.csv';a.click();}
+function shareCSV(){
+ const f=new File(['﻿'+csv()],'sigma_'+S.kod+'.csv',{type:'text/csv'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Sığma kaydı '+S.kod}).catch(e=>{if(e.name!=='AbortError')$('copied').textContent='Paylaşılamadı, indirmeyi ya da kopyalamayı dene';});}
+ else{$('copied').textContent='Bu tarayıcı dosya paylaşımını desteklemiyor, indirmeyi ya da kopyalamayı dene';}
+}
 function copyCSV(){navigator.clipboard.writeText(csv()).then(()=>{$('copied').textContent='Panoya kopyalandı';},()=>{$('copied').textContent='Kopyalanamadı, indirmeyi dene';});}
-Object.assign(window,{show,rec,startSession,nextPosture,beginTour,nextStep,saveAsk,downloadCSV,copyCSV,S});
+Object.assign(window,{show,rec,startSession,nextPosture,beginTour,nextStep,saveAsk,downloadCSV,shareCSV,copyCSV,S});
 }
 </script>
 </body>
