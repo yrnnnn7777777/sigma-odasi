@@ -1,0 +1,20 @@
+SIĞMA ODASI — AR DENEY SAYFASI
+
+İçindekiler
+- index.html          : telefonda açılan deney sayfası
+- ar.png              : AR bağlantısının küçük görseli
+- usdz/masa_01..13    : 13 ölçekte standart masa (×0,4 – ×3,4), metre birimli
+- make_tables.py      : dosyaları yeniden üretmek için betik (pip install usd-core)
+
+Ölçekler (adım: ölçek / masa yüksekliği)
+01 ×0,4 30cm | 02 ×0,5 38cm | 03 ×0,6 45cm | 04 ×0,7 52cm | 05 ×0,85 64cm
+06 ×1,0 75cm (başlangıç) | 07 ×1,2 90cm | 08 ×1,4 105cm | 09 ×1,7 127cm
+10 ×2,0 150cm | 11 ×2,4 180cm | 12 ×2,8 210cm | 13 ×3,4 255cm
+
+Yayınlama (ücretsiz, Windows'tan)
+1. github.com'da yeni bir depo aç (Public), bu klasörün içindekileri yükle.
+2. Settings > Pages > Branch: main > Save.
+3. Birkaç dakika sonra https://KULLANICIADI.github.io/DEPOADI/ adresini iPhone'da Safari ile aç.
+
+Önce kendinle dene: "Başla", sonra görsele dokun; masa odada belirmeli.
+Kayıt: oturum sonunda "Kaydı indir (CSV)" ya da "panoya kopyala".
