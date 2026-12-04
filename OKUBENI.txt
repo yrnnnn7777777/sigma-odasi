@@ -3,13 +3,17 @@ SIĞMA ODASI — AR DENEY SAYFASI
 İçindekiler
 - index.html          : telefonda açılan deney sayfası
 - ar.png              : AR bağlantısının küçük görseli
-- usdz/masa_01..13    : 13 ölçekte standart masa (×0,4 – ×3,4), metre birimli
+- usdz/masa_01..14    : 14 ölçekte standart çalışma masası (80x60x75 cm, ×0,4 – ×3,0), metre birimli
+- usdz/kalibrasyon    : 1 m x 1 m zemin karesi (zemin tanıma ve ölçek kontrolü)
 - make_tables.py      : dosyaları yeniden üretmek için betik (pip install usd-core)
 
 Ölçekler (adım: ölçek / masa yüksekliği)
-01 ×0,4 30cm | 02 ×0,5 38cm | 03 ×0,6 45cm | 04 ×0,7 52cm | 05 ×0,85 64cm
-06 ×1,0 75cm (başlangıç) | 07 ×1,2 90cm | 08 ×1,4 105cm | 09 ×1,7 127cm
-10 ×2,0 150cm | 11 ×2,4 180cm | 12 ×2,8 210cm | 13 ×3,4 255cm
+01 ×0,4 30cm | 02 ×0,5 38cm | 03 ×0,6 45cm | 04 ×0,7 52cm | 05 ×0,8 60cm
+06 ×0,9 68cm | 07 ×1,0 75cm (başlangıç) | 08 ×1,15 86cm | 09 ×1,3 98cm
+10 ×1,5 112cm | 11 ×1,8 135cm | 12 ×2,2 165cm | 13 ×2,6 195cm | 14 ×3,0 225cm
+
+Akış: kalibrasyon karesi → her konumda büyütme turu (×1→×3) ve küçültme turu (×1→×0,4).
+Her adımda "Bu masayla şu an ne yapardın?" seçenekleri; cevap değişince açık uçlu soru.
 
 Yayınlama (ücretsiz, Windows'tan)
 1. github.com'da yeni bir depo aç (Public), bu klasörün içindekileri yükle.

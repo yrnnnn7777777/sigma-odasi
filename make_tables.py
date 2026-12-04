@@ -2,9 +2,9 @@ import sys, os
 from pxr import Usd, UsdGeom, UsdShade, Sdf, Gf, UsdUtils
 
 OUT = sys.argv[1]
-SCALES = [0.4,0.5,0.6,0.7,0.85,1.0,1.2,1.4,1.7,2.0,2.4,2.8,3.4]
-# standart masa (metre): 120 x 70 x 75, tabla 3 cm, ayak 5x5
-W, D, H, T, L = 1.20, 0.70, 0.75, 0.03, 0.05
+SCALES = [0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.15,1.3,1.5,1.8,2.2,2.6,3.0]
+# standart çalışma masası (metre): 80 x 60 x 75, tabla 3 cm, ayak 4x4
+W, D, H, T, L = 0.80, 0.60, 0.75, 0.03, 0.04
 
 def box(stage, path, cx, cy, cz, sx, sy, sz, mat):
     m = UsdGeom.Mesh.Define(stage, path)
@@ -51,3 +51,16 @@ for i, s in enumerate(SCALES, 1):
     ok = UsdUtils.CreateNewARKitUsdzPackage(Sdf.AssetPath(usda), os.path.join(OUT, name + '.usdz'))
     os.remove(usda)
     print(name, s, round(h*100), 'cm', 'ok' if ok else 'FAIL')
+
+# kalibrasyon karesi: 1 m x 1 m, 5 mm kalınlık, kenarları koyu
+stage = Usd.Stage.CreateNew(os.path.join(OUT, 'kalibrasyon.usdc'))
+UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y); UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+root = UsdGeom.Xform.Define(stage, '/Kare'); stage.SetDefaultPrim(root.GetPrim())
+light = material(stage, '/Kare/Mat/Ic', (0.95, 0.93, 0.88), 0.8)
+dark = material(stage, '/Kare/Mat/Kenar', (0.76, 0.31, 0.13), 0.6)
+box(stage, '/Kare/Ic', 0, 0.0025, 0, 0.96, 0.005, 0.96, light)
+for j,(cx,cz,sx,sz) in enumerate([(0,0.49,1,0.02),(0,-0.49,1,0.02),(0.49,0,0.02,1),(-0.49,0,0.02,1)]):
+    box(stage, f'/Kare/Kenar{j}', cx, 0.004, cz, sx, 0.008, sz, dark)
+stage.GetRootLayer().Save()
+UsdUtils.CreateNewARKitUsdzPackage(Sdf.AssetPath(os.path.join(OUT, 'kalibrasyon.usdc')), os.path.join(OUT, 'kalibrasyon.usdz'))
+os.remove(os.path.join(OUT, 'kalibrasyon.usdc')); print('kalibrasyon ok')

@@ -2,10 +2,10 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sığma Odası — AR deney sayfası</title>
 <style>
-:root{--bg:#F6F5F2;--ink:#1B1B1F;--mute:#5F5C55;--line:#E2DED6;--acc:#C24E22;--acc2:#1F7A63}
+:root{--bg:#F6F5F2;--ink:#1B1B1F;--mute:#5F5C55;--line:#E2DED6;--acc:#C24E22}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
 main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
@@ -16,24 +16,27 @@ h2{font-size:19px;margin:0 0 6px}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 input[type=text],input[type=number]{width:100%;min-height:46px;border:1px solid #D3CEC4;border-radius:10px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-button,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:16px;font-weight:600;margin-top:10px;cursor:pointer;text-decoration:none}
+button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:16px;font-weight:600;margin-top:10px;cursor:pointer}
 button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
 button.dark{background:var(--ink);color:#fff}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pill{display:inline-block;font-size:13px;padding:4px 10px;border-radius:999px;background:#EFECE6;color:var(--ink);margin:0 6px 6px 0}
+.pill{display:inline-block;font-size:13px;padding:4px 10px;border-radius:999px;background:#EFECE6;margin:0 6px 6px 0}
 .pill.on{background:var(--ink);color:#fff}
 .big{font-size:20px;font-weight:600;margin:6px 0 2px}
 .ar{display:block;border-radius:14px;overflow:hidden;border:2px solid var(--ink);margin-top:12px}
 .ar img{display:block;width:100%;height:auto}
 .note{font-size:13px;color:var(--mute)}
 .err{color:#B3261E;font-size:14px;min-height:20px;margin-top:6px}
-.q{font-size:17px;font-weight:600;margin:4px 0}
+.q{font-size:17px;font-weight:600;margin:14px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{width:auto;min-height:44px;margin:0;padding:0 14px;border-radius:999px;border:1px solid #CFC9BE;font-weight:500;font-size:15px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tips{margin:8px 0 0;padding-left:20px;font-size:15px}
+.tips li{margin:4px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 .hidden{display:none}
-.dots{display:flex;gap:4px;margin:8px 0}
-.dots span{width:100%;height:6px;border-radius:3px;background:#E2DED6}
-.dots span.done{background:var(--ink)}
+.check{display:flex;gap:10px;align-items:center;color:var(--ink);margin:8px 0}
+.check input{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -50,7 +53,11 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 <div><label for="diz">Diz arkası (cm)</label><input id="diz" type="number" inputmode="numeric"></div>
 <div><label for="dirsek">Dirsek (cm)</label><input id="dirsek" type="number" inputmode="numeric"></div>
 </div>
-<label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin-top:14px"><input id="onam" type="checkbox" style="width:22px;height:22px;margin-top:2px">Onam formunu okudum, ses ve video kaydına izin veriyorum.</label>
+<label>Bu oturumdaki konumlar</label>
+<label class="check"><input type="checkbox" id="p-ayakta" checked>Ayakta</label>
+<label class="check"><input type="checkbox" id="p-sandalye" checked>Sandalyede</label>
+<label class="check"><input type="checkbox" id="p-yerde" checked>Yerde</label>
+<label class="check" style="margin-top:14px;align-items:flex-start"><input id="onam" type="checkbox">Onam formunu okudum, ses ve video kaydına izin veriyorum.</label>
 <div class="err" id="err-intro"></div>
 <button class="primary" onclick="startSession()">Başla</button>
 </div>
@@ -60,10 +67,24 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 <section id="s-brief" class="hidden">
 <div class="card">
 <h2>Başlamadan önce</h2>
-<p>Burada doğru bir ölçü yok. Ne bildiğini değil, <b>ne gördüğünü ve hissettiğini</b> söyle.</p>
-<p>Masa adım adım değişecek. Her adımda telefondan masaya bak, etrafında dolaş, istersen yanına otur ya da eğil. Sonra bu sayfaya dön ve sadece şunu söyle: <b>hâlâ masa mı?</b></p>
-<p>Masa sana başka bir şey gibi görünmeye başladığında bunu yüksek sesle anlat.</p>
-<button class="primary" onclick="nextPosture()">Anladım</button>
+<p>Burada doğru bir cevap yok. Ne bildiğini değil, <b>ne gördüğünü ve hissettiğini</b> söyle.</p>
+<p>Masa adım adım değişecek. Her adımda telefondan masaya bak, etrafında dolaş, istersen yanına otur ya da eğil. Sonra bu sayfaya dön ve masayla şu an ne yapacağını seç.</p>
+<button class="primary" onclick="show('s-calib')">Anladım</button>
+</div>
+</section>
+
+<section id="s-calib" class="hidden">
+<div class="card">
+<h2>Önce zemini tanıtalım</h2>
+<ul class="tips">
+<li>Telefonu yere doğru tut ve birkaç saniye yavaşça gezdir.</li>
+<li>Mat, desenli bir zemin ve iyi ışık en iyisi. Parlak, tek renk zeminde telefon zorlanır.</li>
+<li>Kareyi yerdeki bantlı noktaya koy. Yerleştirdikten sonra ona dokunma.</li>
+</ul>
+<a class="ar" rel="ar" href="usdz/kalibrasyon.usdz#allowsContentScaling=0"><img src="ar.png" alt="Kalibrasyon karesini AR'da aç"></a>
+<p class="err hidden" id="calib-warn">Bu cihaz AR görüntüleyiciyi desteklemiyor. Deney iPhone ya da iPad'de Safari ile yapılır.</p>
+<p class="note" style="margin-top:8px">Kare zemine oturdu mu, kaymıyor mu? Kenarı mezurayla ölçülürse 1 metre olmalı.</p>
+<button class="primary" onclick="rec('kalibrasyon','tamam');nextPosture()">Kare zemine oturdu, devam</button>
 </div>
 </section>
 
@@ -72,41 +93,38 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 <p class="note" id="post-count"></p>
 <div class="big" id="post-name"></div>
 <p id="post-desc"></p>
-<p class="note">Masayı her seferinde yerdeki bantlı noktaya yerleştir.</p>
-<button class="primary" onclick="beginTour()">Hazırım</button>
+<p class="note">Masayı her seferinde bantlı noktaya bir kez yerleştir, sonra ona dokunma.</p>
+<button class="primary" onclick="beginTour(0)">Hazırım</button>
 </div>
 </section>
 
 <section id="s-step" class="hidden">
 <div class="card">
-<div><span class="pill on" id="pill-post"></span><span class="pill" id="pill-dir"></span></div>
-<div class="dots" id="dots"></div>
-<p class="big" id="step-title"></p>
+<div><span class="pill on" id="pill-post"></span><span class="pill" id="pill-dir"></span><span class="pill" id="pill-n"></span></div>
 <a class="ar" id="ar-link" rel="ar" href="#"><img src="ar.png" alt="Masayı AR'da aç"></a>
-<p class="note" style="margin-top:8px" id="ar-hint">Görsele dokun, masa odada belirsin. Bakınca sol üstten kapatıp buraya dön.</p>
+<p class="note" id="ar-hint" style="margin-top:8px">Görsele dokun, masa odada belirsin. Bakınca sol üstten kapatıp buraya dön.</p>
 <p class="err hidden" id="ar-warn">Bu cihaz AR görüntüleyiciyi desteklemiyor. Bu adım iPhone ya da iPad'de Safari ile çalışır; burada görsele dokunmak yalnızca dosyayı indirir.</p>
-<p class="q" id="step-q"></p>
-<div class="two">
-<button id="btn-same" onclick="answer('ayni')"></button>
-<button class="primary" id="btn-change" onclick="answer('degisti')"></button>
-</div>
+<p class="q">Bu masayla şu an ne yapardın?</p>
+<div class="chips" id="chips"></div>
+<input id="baska" type="text" placeholder="Başka bir şey" style="margin-top:10px" oninput="$('err-step').textContent=''">
+<div class="err" id="err-step"></div>
+<button class="primary" onclick="nextStep()">Sonraki adım</button>
 </div>
 </section>
 
 <section id="s-ask" class="hidden">
 <div class="card">
-<p class="note">Şimdi yüksek sesle anlat. Araştırmacı kaydediyor.</p>
-<p class="q">1. Şu an bu sana ne olarak görünüyor?</p>
-<input id="etiket" type="text" placeholder="Tek kelimeyle de yazabilirsin">
-<p class="q" style="margin-top:14px">2. Bunu bedeninin neresinde hissettin?</p>
-<p class="q">3. Burada ne yapmak isterdin?</p>
+<p class="note" id="ask-change"></p>
+<p class="q">Şu an ne fark ettin? Bedeninde ne oldu?</p>
+<p class="note">Yüksek sesle anlat, araştırmacı kaydediyor. İstersen birkaç kelime de yaz.</p>
+<input id="not" type="text" placeholder="Birkaç kelime">
 <button class="primary" onclick="saveAsk()">Devam</button>
 </div>
 </section>
 
 <section id="s-done" class="hidden">
 <h1>Teşekkürler</h1>
-<p class="sub">Eşiklerin aşağıda. Sence bu seni anlatıyor mu?</p>
+<p class="sub">Değişimlerin aşağıda. Sence bu seni anlatıyor mu?</p>
 <div class="card"><table id="sum"></table></div>
 <button class="dark" onclick="downloadCSV()">Kaydı indir (CSV)</button>
 <button onclick="copyCSV()">Kaydı panoya kopyala</button>
@@ -116,83 +134,85 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 
 </main>
 <script>
-const SCALES=[0.4,0.5,0.6,0.7,0.85,1.0,1.2,1.4,1.7,2.0,2.4,2.8,3.4];
-const BASE=5;
+{
+const SCALES=[0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.15,1.3,1.5,1.8,2.2,2.6,3.0];
+const BASE=6;
 const POSTURES={ayakta:['Ayakta','Masaya ayakta bak.'],sandalye:['Sandalyede','Yanındaki sandalyeye otur ve masaya oradan bak.'],yerde:['Yerde','Yere otur ve masaya oradan bak.']};
-const TOURS=[
- {key:'buyutme',label:'Büyüyor',q:'Hâlâ masa mı?',same:'Hâlâ masa',chg:'Bir şey değişti',dir:+1},
- {key:'geri_buyutme',label:'Geri dönüyor',q:'Masa geri geldi mi?',same:'Henüz değil',chg:'Masa geri geldi',dir:-1},
- {key:'kucultme',label:'Küçülüyor',q:'Hâlâ masa mı?',same:'Hâlâ masa',chg:'Bir şey değişti',dir:-1},
- {key:'geri_kucultme',label:'Geri dönüyor',q:'Masa geri geldi mi?',same:'Henüz değil',chg:'Masa geri geldi',dir:+1}
-];
-let S={kod:'',boy:'',diz:'',dirsek:'',order:[],pi:-1,ti:0,step:BASE,upTh:null,dnTh:null,log:[]};
+const TOURS=[{key:'buyutme',label:'Büyüyor',dir:+1},{key:'kucultme',label:'Küçülüyor',dir:-1}];
+const CHIPS=['Başında oturup çalışırım','Önünde ayakta çalışırım','Altına girerim','Üstüne otururum','Üstüne çıkarım','Ayağımı uzatırım','Etrafından dolaşırım','Odaya sığmıyor','Hiçbir şey yapamam'];
+const S={kod:'',boy:'',diz:'',dirsek:'',order:[],pi:-1,ti:0,step:BASE,prev:null,sel:[],log:[]};
 const $=id=>document.getElementById(id);
-function show(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(id).classList.remove('hidden');window.scrollTo(0,0);}
+const arOK=(()=>{try{return document.createElement('a').relList.supports('ar');}catch(e){return false;}})();
+function show(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(id).classList.remove('hidden');window.scrollTo(0,0);if(id==='s-calib')$('calib-warn').classList.toggle('hidden',arOK);}
 function seeded(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%10000)/10000;};}
 function persist(){try{localStorage.setItem('sigma_'+S.kod,JSON.stringify(S));}catch(e){}}
+function rec(olay,extra){
+ const inStep=S.pi>=0&&S.pi<S.order.length;
+ S.log.push(Object.assign({kod:S.kod,boy:S.boy,diz:S.diz,dirsek:S.dirsek,konum:inStep?S.order[S.pi]:'',tur:inStep?TOURS[S.ti].key:'',adim:inStep?S.step+1:'',olcek:inStep?SCALES[S.step]:'',olay,secimler:'',baska:'',degisim:'',onceki:'',not:'',zaman:new Date().toISOString()},typeof extra==='object'?extra:{bilgi:extra||''}));
+ persist();
+}
 function startSession(){
  const kod=$('kod').value.trim();
+ const chosen=Object.keys(POSTURES).filter(k=>$('p-'+k).checked);
  if(!kod){$('err-intro').textContent='Katılımcı kodunu gir';return;}
+ if(!chosen.length){$('err-intro').textContent='En az bir konum seç';return;}
  if(!$('onam').checked){$('err-intro').textContent='Onam kutusu işaretlenmeli';return;}
  S.kod=kod;S.boy=$('boy').value;S.diz=$('diz').value;S.dirsek=$('dirsek').value;
- const r=seeded(kod);S.order=Object.keys(POSTURES).map(k=>[k,r()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
- rec('baslangic',null,'');show('s-brief');
-}
-function rec(olay,cevap,etiket){
- const p=S.order[S.pi]||'',t=TOURS[S.ti]||{};
- S.log.push({kod:S.kod,boy:S.boy,diz:S.diz,dirsek:S.dirsek,konum:p,tur:S.pi<0?'':t.key,adim:S.pi<0?'':S.step+1,olcek:S.pi<0?'':SCALES[S.step],olay,cevap:cevap||'',etiket:etiket||'',zaman:new Date().toISOString()});
- persist();
+ const r=seeded(kod);S.order=chosen.map(k=>[k,r()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
+ rec('baslangic');show('s-brief');
 }
 function nextPosture(){
  S.pi++;
  if(S.pi>=S.order.length){finish();return;}
  const [n,d]=POSTURES[S.order[S.pi]];
  $('post-count').textContent='Konum '+(S.pi+1)+' / '+S.order.length;$('post-name').textContent=n;$('post-desc').textContent=d;
- S.ti=0;S.upTh=null;S.dnTh=null;show('s-posture');
+ show('s-posture');
 }
-function beginTour(){S.ti=0;S.step=BASE;renderStep();}
+function beginTour(ti){S.ti=ti;S.step=BASE;S.prev=null;renderStep();}
 function renderStep(){
  const t=TOURS[S.ti];
  $('pill-post').textContent=POSTURES[S.order[S.pi]][0];$('pill-dir').textContent=t.label;
- $('dots').innerHTML=TOURS.map((_,i)=>'<span class="'+(i<S.ti?'done':'')+'"></span>').join('');
- $('step-title').textContent='Yeni adım';
+ const total=t.dir>0?SCALES.length-BASE:BASE+1, done=Math.abs(S.step-BASE)+1;
+ $('pill-n').textContent='Adım '+done+' / '+total;
  $('ar-link').href='usdz/masa_'+String(S.step+1).padStart(2,'0')+'.usdz#allowsContentScaling=0';
- const arOK=(()=>{try{return document.createElement('a').relList.supports('ar');}catch(e){return false;}})();
  $('ar-warn').classList.toggle('hidden',arOK);$('ar-hint').classList.toggle('hidden',!arOK);
- $('step-q').textContent=t.q;$('btn-same').textContent=t.same;$('btn-change').textContent=t.chg;
+ S.sel=[];$('baska').value='';$('err-step').textContent='';
+ $('chips').innerHTML='';
+ CHIPS.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=c;b.onclick=()=>{const i=S.sel.indexOf(c);if(i<0)S.sel.push(c);else S.sel.splice(i,1);b.classList.toggle('on',i<0);$('err-step').textContent='';};$('chips').appendChild(b);});
  show('s-step');
 }
-function answer(a){
- const t=TOURS[S.ti];
- rec('adim',a,'');
- if(a==='degisti'){
-  if(t.key==='buyutme')S.upTh=S.step;
-  if(t.key==='kucultme')S.dnTh=S.step;
-  if(t.key==='buyutme'||t.key==='kucultme'){$('etiket').value='';show('s-ask');return;}
-  advanceTour();return;
- }
- const nx=S.step+t.dir;
- if(nx<0||nx>=SCALES.length){rec('sinir',null,'aralik_bitti');advanceTour();return;}
- S.step=nx;renderStep();
+function key(sel,extra){return sel.slice().sort().join('|')+(extra?'|+'+extra.toLowerCase():'');}
+function nextStep(){
+ const extra=$('baska').value.trim();
+ if(!S.sel.length&&!extra){$('err-step').textContent='En az birini seç ya da yaz';return;}
+ const k=key(S.sel,extra);
+ const changed=S.prev!==null&&k!==S.prev.k;
+ rec('adim',{secimler:S.sel.join('|'),baska:extra,degisim:S.prev===null?'':(changed?'1':'0'),onceki:S.prev?S.prev.label:''});
+ const label=S.sel.concat(extra?[extra]:[]).join(', ');
+ if(changed){$('ask-change').textContent='Önce: '+S.prev.label+'  →  Şimdi: '+label;$('not').value='';S.prev={k,label};show('s-ask');return;}
+ S.prev={k,label};advance();
 }
-function saveAsk(){rec('esik','degisti',$('etiket').value.trim());advanceTour();}
-function advanceTour(){
- S.ti++;
- if(S.ti===1){if(S.upTh===null){S.ti=2;}else{S.step=Math.max(S.upTh-1,0);}}
- if(S.ti===2){S.step=BASE;}
- if(S.ti===3){if(S.dnTh===null){S.ti=4;}else{S.step=Math.min(S.dnTh+1,SCALES.length-1);}}
- if(S.ti>=4){nextPosture();return;}
- renderStep();
+function saveAsk(){rec('degisim_notu',{not:$('not').value.trim()});advance();}
+function advance(){
+ const t=TOURS[S.ti],nx=S.step+t.dir;
+ if(nx>=0&&nx<SCALES.length){S.step=nx;renderStep();return;}
+ if(S.ti===0){beginTour(1);return;}
+ nextPosture();
 }
 function finish(){
- rec('bitis',null,'');
- const rows=S.log.filter(r=>r.olay==='esik'||(r.olay==='adim'&&r.cevap==='degisti'&&r.tur.startsWith('geri')));
- $('sum').innerHTML='<tr><th>Konum</th><th>Tur</th><th>Ölçek</th><th>Ne oldu</th></tr>'+rows.map(r=>'<tr><td>'+POSTURES[r.konum][0]+'</td><td>'+({buyutme:'Büyürken',geri_buyutme:'Geri dönüş',kucultme:'Küçülürken',geri_kucultme:'Geri dönüş'}[r.tur]||r.tur)+'</td><td>×'+String(r.olcek).replace('.',',')+'</td><td>'+(r.etiket||(r.tur.startsWith('geri')?'masa geri geldi':''))+'</td></tr>').join('');
+ rec('bitis');
+ const rows=S.log.filter(r=>r.olay==='adim'&&r.degisim==='1');
+ const name=k=>POSTURES[k]?POSTURES[k][0]:k;
+ $('sum').innerHTML='<tr><th>Konum</th><th>Ölçek</th><th>Değişim</th></tr>'+(rows.length?rows.map(r=>'<tr><td>'+name(r.konum)+'</td><td>×'+String(r.olcek).replace('.',',')+'</td><td></td></tr>').join(''):'<tr><td colspan="3">Değişim işaretlenmedi</td></tr>');
+ const cells=$('sum').querySelectorAll('tr td:nth-child(3)');
+ rows.forEach((r,i)=>{if(cells[i])cells[i].textContent=r.onceki+' → '+[r.secimler.replace(/\|/g,', '),r.baska].filter(Boolean).join(', ');});
  show('s-done');
 }
-function csv(){const k=Object.keys(S.log[0]);return k.join(',')+'\n'+S.log.map(r=>k.map(x=>'"'+String(r[x]).replace(/"/g,'""')+'"').join(',')).join('\n');}
+function csv(){const k=['kod','boy','diz','dirsek','konum','tur','adim','olcek','olay','secimler','baska','degisim','onceki','not','bilgi','zaman'];return k.join(',')+'\n'+S.log.map(r=>k.map(x=>'"'+String(r[x]??'').replace(/"/g,'""')+'"').join(',')).join('\n');}
 function downloadCSV(){const b=new Blob(['﻿'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sigma_'+S.kod+'.csv';a.click();}
 function copyCSV(){navigator.clipboard.writeText(csv()).then(()=>{$('copied').textContent='Panoya kopyalandı';},()=>{$('copied').textContent='Kopyalanamadı, indirmeyi dene';});}
+Object.assign(window,{show,rec,startSession,nextPosture,beginTour,nextStep,saveAsk,downloadCSV,copyCSV,S});
+}
 </script>
 </body>
 </html>
