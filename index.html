@@ -83,7 +83,8 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 <div class="dots" id="dots"></div>
 <p class="big" id="step-title"></p>
 <a class="ar" id="ar-link" rel="ar" href="#"><img src="ar.png" alt="Masayı AR'da aç"></a>
-<p class="note" style="margin-top:8px">Görsele dokun, masa odada belirsin. Bakınca sol üstten kapatıp buraya dön.</p>
+<p class="note" style="margin-top:8px" id="ar-hint">Görsele dokun, masa odada belirsin. Bakınca sol üstten kapatıp buraya dön.</p>
+<p class="err hidden" id="ar-warn">Bu cihaz AR görüntüleyiciyi desteklemiyor. Bu adım iPhone ya da iPad'de Safari ile çalışır; burada görsele dokunmak yalnızca dosyayı indirir.</p>
 <p class="q" id="step-q"></p>
 <div class="two">
 <button id="btn-same" onclick="answer('ayni')"></button>
@@ -156,6 +157,8 @@ function renderStep(){
  $('dots').innerHTML=TOURS.map((_,i)=>'<span class="'+(i<S.ti?'done':'')+'"></span>').join('');
  $('step-title').textContent='Yeni adım';
  $('ar-link').href='usdz/masa_'+String(S.step+1).padStart(2,'0')+'.usdz#allowsContentScaling=0';
+ const arOK=(()=>{try{return document.createElement('a').relList.supports('ar');}catch(e){return false;}})();
+ $('ar-warn').classList.toggle('hidden',arOK);$('ar-hint').classList.toggle('hidden',!arOK);
  $('step-q').textContent=t.q;$('btn-same').textContent=t.same;$('btn-change').textContent=t.chg;
  show('s-step');
 }
