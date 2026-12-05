@@ -1,6 +1,6 @@
 // Google Apps Script web uygulamasının adresi (…/exec). Boşsa cevaplar kaydedilemez,
 // katılımcıya dosya olarak indirme seçeneği gösterilir.
-window.SIGMA_ENDPOINT = "";
+window.SIGMA_ENDPOINT = "https://script.google.com/macros/s/AKfycbxbM704NNHK-gwrdCu4kZbfnD2VGb0C_jEmoRmFgbqvrpORe1sJE3VQLOBkxzbfvmLQfQ/exec";
 
 // Görseller: ölçek × düzey. Kendi görsellerinle değiştirmek için img/ klasöründeki
 // dosyaları aynı adlarla değiştirmen yeterli.
