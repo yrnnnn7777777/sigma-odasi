@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sığmak — sonuçlar</title>
+<style>
+  .viz-root{
+    color-scheme:light;
+    --bg:#f6f4ef; --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
+    --grid:#ebe7df; --axis:#c9c3b8; --line:#e2ddd2;
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+    --demo:#8a5a00; --demo-bg:#fff4dc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])) .viz-root{
+      color-scheme:dark;
+      --bg:#121212; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+      --grid:#2a2a2a; --axis:#444; --line:#2c2c2c;
+      --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+      --demo:#f2c26b; --demo-bg:#2b2416;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0}
+  .viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+  h1{font:500 30px/1.2 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:0 0 6px}
+  h2{font:500 20px/1.3 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:0 0 4px}
+  .sub{color:var(--text-secondary);margin:0 0 18px;max-width:72ch}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 22px}
+  button{font:500 14px/1 inherit;font-family:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--line);
+    background:var(--surface-1);color:var(--text-primary);cursor:pointer}
+  button.primary{background:#2f5d50;border-color:#2f5d50;color:#fff}
+  button:focus-visible{outline:3px solid var(--series-1);outline-offset:2px}
+  .note{color:var(--text-secondary);font-size:13px}
+  .demo-banner{display:none;background:var(--demo-bg);color:var(--demo);border-radius:8px;padding:8px 12px;font-weight:600;margin-bottom:16px}
+  .is-demo .demo-banner{display:block}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+  .tile{background:var(--surface-1);border-radius:12px;padding:14px 16px}
+  .tile .k{color:var(--text-secondary);font-size:13px}
+  .tile .v{font:500 30px/1.15 inherit;font-variant-numeric:tabular-nums;margin-top:4px}
+  .tile .h{color:var(--text-secondary);font-size:12px;margin-top:4px}
+  .card{background:var(--surface-1);border-radius:12px;padding:18px 18px 12px;margin-bottom:16px;position:relative}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--text-secondary);margin:6px 0 4px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+  svg text{fill:var(--text-secondary);font-size:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:860px){.grid3{grid-template-columns:1fr}}
+  .panel h3{font:600 13px inherit;margin:0 0 2px}
+  .panel .r{font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+  table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--text-secondary);font-weight:500}
+  details{margin-top:8px}
+  summary{cursor:pointer;color:var(--text-secondary);font-size:13px}
+  .tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--line);
+    border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9;white-space:nowrap}
+  .why-list{columns:2 320px;column-gap:24px;font-size:14px}
+  .why-list p{break-inside:avoid;margin:0 0 10px}
+  .why-list .meta{color:var(--text-secondary);font-size:12px;display:block}
+  .empty{color:var(--text-secondary);padding:24px 0}
+</style>
+</head>
+<body>
+<div class="viz-root" id="root">
+<main>
+  <h1>Sığma testi — sonuçlar</h1>
+  <p class="sub">İkili karşılaştırmalardan Bradley–Terry modeliyle her görsele bir sığma değeri hesaplanır. Değer yükseldikçe görsel, karşılaştırmalarda “daha çok sığıyor” diye daha sık seçilmiştir. Değerler görecelidir: sıfır, 12 görselin ortalamasıdır.</p>
+
+  <div class="controls">
+    <button class="primary" id="b-load">Kayıtları getir</button>
+    <button id="b-demo">Örnek veriyle göster</button>
+    <button id="b-csv" disabled>Karşılaştırmaları CSV indir</button>
+    <span class="note" id="status"></span>
+  </div>
+
+  <div id="out">
+    <p class="empty">Henüz veri yok. “Kayıtları getir” Google Sheet'teki cevapları okur; “Örnek veriyle göster” grafiklerin nasıl görüneceğini sahte veriyle gösterir.</p>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  const OL = window.SIGMA_OLCEKLER, DZ = window.SIGMA_DUZEYLER;
+  const ITEMS = []; OL.forEach(o => DZ.forEach(d => ITEMS.push(o.id + "_" + d.n)));
+  const IDX = Object.fromEntries(ITEMS.map((it, i) => [it, i]));
+  const SER = { mekan: "var(--series-1)", mobilya: "var(--series-2)", obje: "var(--series-3)" };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const fmt = (x, d = 2) => (x == null || !isFinite(x)) ? "—" : x.toFixed(d).replace(".", ",").replace("-", "−");
+  let DATA = null;
+
+  // ---------- istatistik ----------
+  // Bradley–Terry, MM algoritması (Hunter 2004); her çifte 0,5'er sanal galibiyet (sıfır bölmeyi önler)
+  function bradleyTerry(comps){
+    const n = ITEMS.length, W = Array(n).fill(0), N = [...Array(n)].map(() => Array(n).fill(0));
+    comps.forEach(c => { const a = IDX[c.sol], b = IDX[c.sag], w = IDX[c.secilen];
+      if (a == null || b == null || w == null) return;
+      N[a][b]++; N[b][a]++; W[w]++; });
+    const prior = 0.5;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) { N[i][j] += 2 * prior; }
+    for (let i = 0; i < n; i++) W[i] += prior * (n - 1);
+    let p = Array(n).fill(1);
+    for (let it = 0; it < 500; it++) {
+      const q = p.map((pi, i) => { let s = 0; for (let j = 0; j < n; j++) if (j !== i && N[i][j]) s += N[i][j] / (pi + p[j]); return W[i] / s; });
+      const g = Math.exp(q.reduce((s, x) => s + Math.log(x), 0) / n);
+      const nq = q.map(x => x / g);
+      const diff = Math.max(...nq.map((x, i) => Math.abs(x - p[i])));
+      p = nq; if (diff < 1e-9) break;
+    }
+    return p.map(Math.log);
+  }
+  function rank(a){ const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]); const r = Array(a.length);
+    for (let i = 0; i < o.length;) { let j = i; while (j + 1 < o.length && o[j + 1][0] === o[i][0]) j++;
+      for (let k = i; k <= j; k++) r[o[k][1]] = (i + j) / 2 + 1; i = j + 1; } return r; }
+  function pearson(x, y){ const n = x.length; if (n < 3) return null; const mx = x.reduce((a, b) => a + b) / n, my = y.reduce((a, b) => a + b) / n;
+    let sxy = 0, sx = 0, sy = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sx += (x[i] - mx) ** 2; sy += (y[i] - my) ** 2; }
+    return (sx && sy) ? sxy / Math.sqrt(sx * sy) : null; }
+  const spearman = (x, y) => pearson(rank(x), rank(y));
+  function kendallW(rows){ const m = rows.length, n = ITEMS.length; if (m < 2) return null;
+    const R = Array(n).fill(0); rows.forEach(s => rank(s).forEach((r, i) => R[i] += r));
+    const mean = m * (n + 1) / 2; const S = R.reduce((a, r) => a + (r - mean) ** 2, 0);
+    return 12 * S / (m * m * (n ** 3 - n)); }
+  // Büyüğe tolerans: (büyük + çok büyük)/2 − çok küçük. Pozitifse büyük gelmek küçük gelmekten daha az bozuyor.
+  const tol = (sc, o) => (sc[IDX[o + "_3"]] + sc[IDX[o + "_4"]]) / 2 - sc[IDX[o + "_1"]];
+
+  // ---------- veri ----------
+  function fromSheet(j){
+    const rows = (a) => { if (!a || a.length < 2) return []; const h = a[0]; return a.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); };
+    const P = rows(j.katilimcilar).map(r => ({ id: String(r.katilimci), grup: r.grup, cinsiyet: r.cinsiyet,
+      boy: r.boy_cm === "" ? null : Number(r.boy_cm), el: r.el_cm === "" ? null : Number(r.el_cm), sure: Number(r.sure_sn) || null }));
+    const C = rows(j.karsilastirmalar).map(r => ({ id: String(r.katilimci), sira: Number(r.sira), sol: r.sol, sag: r.sag, secilen: r.secilen, ms: Number(r.sure_ms), neden: r.neden || "" }));
+    return { P, C, demo: false };
+  }
+  function demoData(){
+    // SAHTE veri: yalnızca grafiklerin görünümü için
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+    const base = { mekan: [-1.1, 1.0, 0.5, -0.4], mobilya: [-1.3, 1.1, 0.0, -1.0], obje: [-0.6, 0.9, 0.3, -0.9] };
+    const P = [], C = [];
+    const whys = ["Eğilmeden geçebileceğim için", "Masaya rahat yaklaşabilirim gibi geldi", "Fincan elime göre çok küçük duruyor", "Bu oda beni yutuyor sanki", "Diğeri oyuncak gibi", "Kolumu uzatınca yetişirim", "Garip ama tanıdık", "Orantısız ama kullanılabilir"];
+    for (let p = 0; p < 20; p++) {
+      const id = "ornek" + (p + 1), boy = Math.round(170 + 9 * gauss()), el = Math.round((boy * 0.108 + 0.6 * gauss()) * 2) / 2;
+      const t = 0.035 * (boy - 170) + 0.35 * gauss(), tObj = 0.25 * (el - 18.4) + 0.35 * gauss();
+      const true_ = ITEMS.map(it => { const [o, n] = it.split("_"); const lv = +n; let v = base[o][lv - 1] + 0.3 * gauss();
+        const tt = o === "obje" ? tObj : t; if (lv >= 3) v += tt; if (lv === 1) v -= tt * 0.5; return v; });
+      P.push({ id, grup: ["ic-mimarlik", "endustriyel", "tasarim-disi"][p % 3], cinsiyet: "", boy, el: p === 4 ? null : el, sure: 380 + Math.round(90 * rnd()) });
+      let k = 0; const whyK = new Set(); while (whyK.size < 9) whyK.add(1 + Math.floor(rnd() * 66));
+      for (let i = 0; i < ITEMS.length; i++) for (let j = i + 1; j < ITEMS.length; j++) {
+        const pr = 1 / (1 + Math.exp(-(true_[i] - true_[j])));
+        C.push({ id, sira: ++k, sol: ITEMS[i], sag: ITEMS[j], secilen: rnd() < pr ? ITEMS[i] : ITEMS[j], ms: 1500, neden: (whyK.has(k) && rnd() < 0.5 ? whys[Math.floor(rnd() * whys.length)] : "") });
+      }
+    }
+    return { P, C, demo: true };
+  }
+
+  // ---------- grafikler ----------
+  const tip = $("tip");
+  function bindTips(root){
+    root.querySelectorAll("[data-tip]").forEach(el => {
+      el.addEventListener("mousemove", e => { tip.textContent = el.getAttribute("data-tip"); tip.style.display = "block";
+        tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+      el.addEventListener("mouseleave", () => tip.style.display = "none");
+    });
+  }
+  function profileChart(sc){
+    const W = 720, H = 300, m = { l: 48, r: 96, t: 14, b: 40 };
+    const vals = []; OL.forEach(o => DZ.forEach(d => vals.push(sc[IDX[o.id + "_" + d.n]])));
+    let lo = Math.min(...vals, -0.5), hi = Math.max(...vals, 0.5); const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    const x = i => m.l + (W - m.l - m.r) * (i / (DZ.length - 1));
+    const y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+    const step = (hi - lo) > 3 ? 1 : 0.5; let g = "";
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>` +
+           `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v, step < 1 ? 1 : 0)}</text>`; }
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)" stroke-width="1"/>`;
+    DZ.forEach((d, i) => g += `<text x="${x(i)}" y="${H - m.b + 22}" text-anchor="middle">${esc(d.ad)} (×${fmt(d.carpan, 1)})</text>`);
+    // direct labels: aynı yere düşerse ayır
+    const ends = OL.map(o => ({ o, v: sc[IDX[o.id + "_" + DZ.length]] })).sort((a, b) => b.v - a.v);
+    let lastY = -1e9; ends.forEach(e => { let yy = y(e.v); if (yy - lastY < 16) yy = lastY + 16; e.ly = yy; lastY = yy; });
+    OL.forEach(o => {
+      const pts = DZ.map((d, i) => [x(i), y(sc[IDX[o.id + "_" + d.n]])]);
+      g += `<polyline fill="none" stroke="${SER[o.id]}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+      DZ.forEach((d, i) => { const v = sc[IDX[o.id + "_" + d.n]];
+        g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="4.5" fill="${SER[o.id]}" stroke="var(--surface-1)" stroke-width="2"/>` +
+             `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="13" fill="transparent" data-tip="${esc(o.ad + " · " + d.ad + ": " + fmt(v))}"/>`; });
+      const e = ends.find(e => e.o === o);
+      g += `<text x="${W - m.r + 10}" y="${e.ly + 4}" style="fill:var(--text-primary)">${esc(o.ad)}</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ölçeklere göre sığma profili">${g}</svg>`;
+  }
+  function scatter(xs, ys, color, xlab){
+    const W = 340, H = 220, m = { l: 40, r: 12, t: 10, b: 36 };
+    if (xs.length < 2) return `<p class="empty">Yeterli ölçüm yok.</p>`;
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys, 0), y1 = Math.max(...ys, 0);
+    const px = (x1 - x0) * .08 || 1, py = (y1 - y0) * .1 || 1; x0 -= px; x1 += px; y0 -= py; y1 += py;
+    const X = v => m.l + (W - m.l - m.r) * (v - x0) / (x1 - x0), Y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+    let g = `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--axis)"/>`;
+    [x0 + px, (x0 + x1) / 2, x1 - px].forEach(v => g += `<text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle">${fmt(v, 0)}</text>`);
+    g += `<text x="${(W + m.l) / 2}" y="${H - 4}" text-anchor="middle">${esc(xlab)}</text>`;
+    g += `<text x="${m.l - 6}" y="${Y(0) + 4}" text-anchor="end">0</text>`;
+    // en küçük kareler doğrusu
+    const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+    let sxy = 0, sxx = 0; xs.forEach((v, i) => { sxy += (v - mx) * (ys[i] - my); sxx += (v - mx) ** 2; });
+    if (sxx) { const b = sxy / sxx, a = my - b * mx; const xa = Math.min(...xs), xb = Math.max(...xs);
+      g += `<line x1="${X(xa)}" y1="${Y(a + b * xa)}" x2="${X(xb)}" y2="${Y(a + b * xb)}" stroke="var(--text-secondary)" stroke-width="1.5" stroke-dasharray="4 4"/>`; }
+    xs.forEach((v, i) => g += `<circle cx="${X(v)}" cy="${Y(ys[i])}" r="5" fill="${color}" stroke="var(--surface-1)" stroke-width="2"/>` +
+      `<circle cx="${X(v)}" cy="${Y(ys[i])}" r="11" fill="transparent" data-tip="${esc(xlab + ": " + fmt(v, 1) + " · tolerans: " + fmt(ys[i]))}"/>`);
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(xlab)} ile büyüğe tolerans">${g}</svg>`;
+  }
+
+  // ---------- çizim ----------
+  function render(D){
+    DATA = D;
+    $("root").classList.toggle("is-demo", !!D.demo);
+    $("b-csv").disabled = !D.C.length;
+    const out = $("out");
+    if (!D.C.length) { out.innerHTML = `<p class="empty">Sheet'te henüz cevap yok.</p>`; return; }
+    const byId = {}; D.C.forEach(c => (byId[c.id] = byId[c.id] || []).push(c));
+    const ids = Object.keys(byId);
+    const grp = bradleyTerry(D.C);
+    const ind = {}; ids.forEach(id => ind[id] = bradleyTerry(byId[id]));
+    const W = kendallW(ids.map(id => ind[id]));
+    const Pm = Object.fromEntries(D.P.map(p => [p.id, p]));
+    const T = ids.map(id => ({ id, p: Pm[id] || {}, mekan: tol(ind[id], "mekan"), mobilya: tol(ind[id], "mobilya"), obje: tol(ind[id], "obje") }));
+    const sures = D.P.map(p => p.sure).filter(Boolean);
+    const medSure = sures.length ? sures.sort((a, b) => a - b)[Math.floor(sures.length / 2)] : null;
+
+    const corr = (o, key) => { const r = T.filter(t => t.p[key] != null && isFinite(t.p[key])); return { xs: r.map(t => t.p[key]), ys: r.map(t => t[o]), n: r.length }; };
+    const panels = [["mekan", "boy", "Boy (cm)"], ["mobilya", "boy", "Boy (cm)"], ["obje", "el", "El uzunluğu (cm)"]].map(([o, k, lab]) => {
+      const c = corr(o, k), r = c.n >= 3 ? spearman(c.xs, c.ys) : null, ad = OL.find(x => x.id === o).ad;
+      return `<div class="panel"><h3>${esc(ad)} × ${esc(lab.split(" (")[0].toLowerCase())}</h3><div class="r">Spearman r = ${fmt(r)} · n = ${c.n}</div>${scatter(c.xs, c.ys, SER[o], lab)}</div>`; }).join("");
+    const pairs = [["mekan", "mobilya"], ["mekan", "obje"], ["mobilya", "obje"]].map(([a, b]) => {
+      const r = spearman(T.map(t => t[a]), T.map(t => t[b])); return `<tr><td>${esc(OL.find(x => x.id === a).ad)} – ${esc(OL.find(x => x.id === b).ad)}</td><td>${fmt(r)}</td></tr>`; }).join("");
+    const tableRows = ITEMS.map((it, i) => { const [o, n] = it.split("_"); return `<tr><td>${esc(OL.find(x => x.id === o).ad)}</td><td>${esc(DZ[n - 1].ad)}</td><td>${fmt(grp[i])}</td></tr>`; }).join("");
+    const whyArr = D.C.filter(c => c.neden).map(c => { const lab = it => { const [o, n] = it.split("_"); return OL.find(x => x.id === o).ad + " " + DZ[n - 1].ad.toLowerCase(); };
+      const other = c.secilen === c.sol ? c.sag : c.sol;
+      return `<p>“${esc(c.neden)}”<span class="meta">${esc(lab(c.secilen))} seçildi · karşısında ${esc(lab(other))}</span></p>`; });
+    const whys = whyArr.length ? `<div class="why-list">${whyArr.slice(0, 10).join("")}</div>` +
+      (whyArr.length > 10 ? `<details><summary>Tümünü göster (${whyArr.length})</summary><div class="why-list" style="margin-top:10px">${whyArr.slice(10).join("")}</div></details>` : "") : "";
+
+    out.innerHTML = `
+      <div class="demo-banner">ÖRNEK (SAHTE) VERİ — bu grafikler yalnızca görünümü göstermek için üretildi, gerçek cevap değil.</div>
+      <div class="tiles">
+        <div class="tile"><div class="k">Katılımcı</div><div class="v">${ids.length}</div><div class="h">${D.C.length} karşılaştırma</div></div>
+        <div class="tile"><div class="k">Uyum (Kendall W)</div><div class="v">${fmt(W)}</div><div class="h">0 = herkes farklı sıralıyor, 1 = herkes aynı</div></div>
+        <div class="tile"><div class="k">Ortanca süre</div><div class="v">${medSure ? Math.round(medSure / 60) + " dk" : "—"}</div><div class="h">testin tamamı</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Sığma profili</h2>
+        <p class="note">Her ölçekte dört düzeyin sığma değeri (tüm katılımcılar birlikte).</p>
+        <div class="legend">${OL.map(o => `<span><i style="background:${SER[o.id]}"></i>${esc(o.ad)}</span>`).join("")}</div>
+        ${profileChart(grp)}
+        <details><summary>Tablo olarak göster</summary><table><thead><tr><th>Ölçek</th><th>Düzey</th><th>Sığma değeri</th></tr></thead><tbody>${tableRows}</tbody></table></details>
+      </div>
+
+      <div class="card">
+        <h2>Ölçülen beden ile yaşanan beden</h2>
+        <p class="note">Dikey eksen “büyüğe tolerans”: kişinin büyük ve çok büyük düzeylere verdiği değerin ortalaması eksi çok küçük düzeye verdiği değer. Pozitifse büyük gelmek, küçük gelmekten daha az rahatsız ediyor. 20 kişide kabaca |r| > 0,44 anlamlı sayılır; sonuçlar eğilim olarak okunmalı.</p>
+        <div class="grid3">${panels}</div>
+      </div>
+
+      <div class="card">
+        <h2>Ölçekler birbirine bağlı mı?</h2>
+        <p class="note">Kişilerin büyüğe toleransları ölçekler arasında ne kadar birlikte değişiyor (Spearman r, n = ${T.length}).</p>
+        <table style="max-width:420px"><thead><tr><th>Ölçek çifti</th><th>r</th></tr></thead><tbody>${pairs}</tbody></table>
+      </div>
+
+      <div class="card">
+        <h2>“Neden?” cevapları</h2>
+        ${whys || `<p class="empty">Henüz cevap yok.</p>`}
+      </div>`;
+    bindTips(out);
+  }
+
+  $("b-load").onclick = async () => {
+    const ep = window.SIGMA_ENDPOINT;
+    if (!ep) { $("status").textContent = "Sheet bağlantısı henüz ayarlanmadı (config.js)."; return; }
+    $("status").textContent = "Yükleniyor…";
+    try { const r = await fetch(ep); const j = await r.json(); render(fromSheet(j)); $("status").textContent = "Güncellendi: " + new Date().toLocaleTimeString("tr-TR"); }
+    catch (e) { $("status").textContent = "Kayıtlar okunamadı. Apps Script erişiminin “Herkes” olduğundan emin ol."; }
+  };
+  $("b-demo").onclick = () => { render(demoData()); $("status").textContent = "Örnek veri gösteriliyor."; };
+  $("b-csv").onclick = () => {
+    if (!DATA) return; const Pm = Object.fromEntries(DATA.P.map(p => [p.id, p]));
+    const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const lines = [["katilimci","grup","cinsiyet","boy_cm","el_cm","sira","sol","sag","secilen","sure_ms","neden"].join(",")];
+    DATA.C.forEach(c => { const p = Pm[c.id] || {}; lines.push([c.id,p.grup,p.cinsiyet,p.boy,p.el,c.sira,c.sol,c.sag,c.secilen,c.ms,c.neden].map(q).join(",")); });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = DATA.demo ? "sigma-ORNEK-veri.csv" : "sigma-karsilastirmalar.csv"; document.body.appendChild(a); a.click(); a.remove();
+  };
+  if (window.SIGMA_ENDPOINT) $("b-load").click();
+})();
+</script>
+</body>
+</html>

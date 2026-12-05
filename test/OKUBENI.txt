@@ -1,0 +1,23 @@
+SIĞMA TESTİ — KURULUM
+
+Katılımcı linki : https://yrnnnn7777777.github.io/sigma-odasi/test/
+Sonuç sayfası   : https://yrnnnn7777777.github.io/sigma-odasi/test/sonuclar.html
+
+Google Sheet bağlantısı (bir kez):
+1. Google Drive'da yeni bir Google E-Tablo aç (adı örn. "Sığma testi cevapları").
+2. Uzantılar → Apps Script.
+3. Açılan editördeki her şeyi sil, apps-script.gs dosyasının içeriğini yapıştır, kaydet.
+4. Dağıt → Yeni dağıtım → çark simgesinden "Web uygulaması" seç.
+   Çalıştıran: Ben   |   Erişimi olanlar: Herkes   → Dağıt.
+5. Google izin isterse hesabını seç → Gelişmiş → (güvenli değil) sayfasına git → İzin ver.
+6. Verilen "…/exec" ile biten adresi kopyala ve config.js içindeki SIGMA_ENDPOINT'e yaz.
+
+Cevaplar iki sayfaya düşer: "katilimcilar" (kişi başına bir satır) ve
+"karsilastirmalar" (her seçim bir satır, "neden" cevapları dahil).
+
+Görselleri değiştirmek: img/ klasöründeki mekan_1..4, mobilya_1..4, obje_1..4
+dosyalarını aynı adlarla (jpg, 4:3) değiştir. 1 = çok küçük, 2 = uygun,
+3 = büyük, 4 = çok büyük.
+
+Not: Sonuç sayfası adresini bilen biri anonim cevapları görebilir;
+kimlik bilgisi toplanmadığı için bu bilinçli olarak böyle bırakıldı.
