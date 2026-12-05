@@ -83,6 +83,7 @@
     <p>Birazdan bir odaya yerleşeceksin: bir masaya oturmuş olacaksın, önünde bir fincan duracak. Sonra ekranda her seferinde aynı odanın iki hâlini göreceksin. Bu fotoğrafları dışarıdan değerlendirme; kendini o sandalyede, o masada otururken düşün ve sana <em>daha çok sığan</em> hangisiyse onu seç. Doğru ya da yanlış cevap yok; ilk hissine güven.</p>
     <ul class="plain ui muted" style="font-size:15px">
       <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
+      <li><strong>Yanında bir cetvel ya da şerit metre bulundur;</strong> testin sonunda lazım olacak.</li>
       <li>Önce 3 deneme karşılaştırması, ardından 45 karşılaştırma; toplam yaklaşık 8 dakika.</li>
       <li>Görüntüler büyük ekranda daha iyi görünür; mümkünse bilgisayardan katıl.</li>
       <li>Arada birkaç kez neden o görüntüyü seçtiğin sorulacak; cevaplamak isteğe bağlı.</li>
@@ -113,7 +114,7 @@
     </div>
     <p class="hint" id="hint">Görüntüye dokun ya da klavyede ← / → tuşlarını kullan.</p>
     <div class="why" id="why" hidden>
-      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Bu görüntüde kendini nasıl hissettin?</strong> <span class="muted">(birini seç; yazmak isteğe bağlı)</span></p>
+      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Bu görüntüde kendini nasıl hissettin?</strong> <span class="muted">(birini seç ve kısaca nedenini yaz)</span></p>
       <div class="chips" id="chips" role="radiogroup" aria-label="Nasıl hissettin">
         <button type="button" class="chip" data-v="rahat">Rahat</button>
         <button type="button" class="chip" data-v="sikisik">Sıkışık</button>
@@ -121,7 +122,7 @@
         <button type="button" class="chip" data-v="tuhaf">Tuhaf, yabancı</button>
         <button type="button" class="chip" data-v="fark-etmedim">Hiçbir şey fark etmedim</button>
       </div>
-      <textarea id="whyText" placeholder="İstersen birkaç kelime ekle…"></textarea>
+      <textarea id="whyText" placeholder="Neden böyle hissettin? Birkaç kelime yeterli…"></textarea>
       <div class="row"><button class="btn" id="b-why" disabled>Devam</button></div>
     </div>
   </section>
@@ -211,7 +212,7 @@
   const OL = window.SIGMA_OLCEKLER, DZ = window.SIGMA_DUZEYLER;
   const ITEMS = [];
   OL.forEach(o => DZ.forEach(d => { const it = window.SIGMA_ITEM(o.id, d.n); if (!ITEMS.includes(it)) ITEMS.push(it); }));
-  const KEY = "sigma-test-v5";
+  const KEY = "sigma-test-v6";
   const NPRAC = 3;
   const NWHY = 8;
 
@@ -313,11 +314,14 @@
   let selChip = "";
   document.querySelectorAll(".chip").forEach(c => {
     c.setAttribute("role", "radio"); c.setAttribute("aria-checked", "false");
-    c.onclick = () => { selChip = c.dataset.v; document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-checked", x === c ? "true" : "false")); $("b-why").disabled = false; };
+    c.onclick = () => { selChip = c.dataset.v; document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-checked", x === c ? "true" : "false")); whyReady(); };
   });
+  // Seçenek + en az birkaç harflik açıklama olmadan devam edilemez
+  function whyReady(){ $("b-why").disabled = !(selChip && $("whyText").value.trim().replace(/\s+/g, "").length >= 3); }
+  $("whyText").addEventListener("input", whyReady);
   $("b-why").onclick = () => {
-    if (!selChip) return;
     const t = $("whyText").value.trim();
+    if (!selChip || t.replace(/\s+/g, "").length < 3) return;
     pendingWhy.neden = "his:" + selChip + (t ? " | " + t : ""); pendingWhy = null; next();
   };
 
