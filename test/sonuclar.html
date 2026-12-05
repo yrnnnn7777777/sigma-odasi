@@ -128,6 +128,21 @@
     const mean = m * (n + 1) / 2; const S = R.reduce((a, r) => a + (r - mean) ** 2, 0);
     return 12 * S / (m * m * (n ** 3 - n)); }
   // Büyüğe tolerans: (büyük + çok büyük)/2 − çok küçük. Pozitifse büyük gelmek küçük gelmekten daha az bozuyor.
+  // Döngüsel üçlüler: A>B, B>C ama C>A. ζ = 1 − c / c_max (Kendall & Babington Smith 1940); 1 = tamamen tutarlı
+  function triads(comps){
+    const n = ITEMS.length, w = [...Array(n)].map(() => Array(n).fill(0));
+    comps.forEach(c => { const a = IDX[c.sol], b = IDX[c.sag], win = IDX[c.secilen]; if (a == null || b == null || win == null) return;
+      const lose = win === a ? b : a; w[win][lose]++; });
+    const beats = (i, j) => w[i][j] > w[j][i];
+    let c = 0; const inv = Array(n).fill(0);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
+      if ((beats(i, j) && beats(j, k) && beats(k, i)) || (beats(j, i) && beats(k, j) && beats(i, k))) { c++; inv[i]++; inv[j]++; inv[k]++; } }
+    const cmax = n % 2 ? (n ** 3 - n) / 24 : (n ** 3 - 4 * n) / 24;
+    return { c, zeta: 1 - c / cmax, inv };
+  }
+  const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  const ZMIN = 0.4; // rastgele tıklamada beklenen ζ ≈ 0,21 (12 görsel), çoğu zaman 0,4 altı
+  let EXCL = false;
   const tol = (sc, o) => (sc[IDX[o + "_3"]] + sc[IDX[o + "_4"]]) / 2 - sc[IDX[o + "_1"]];
 
   // ---------- veri ----------
@@ -153,8 +168,9 @@
       P.push({ id, grup: ["18-24", "25-34", "35-44"][p % 3], cinsiyet: "", boy, el: p === 4 ? null : el, sure: 380 + Math.round(90 * rnd()) });
       let k = 0; const whyK = new Set(); while (whyK.size < 9) whyK.add(1 + Math.floor(rnd() * 66));
       for (let i = 0; i < ITEMS.length; i++) for (let j = i + 1; j < ITEMS.length; j++) {
-        const pr = 1 / (1 + Math.exp(-(true_[i] - true_[j])));
-        C.push({ id, sira: ++k, sol: ITEMS[i], sag: ITEMS[j], secilen: rnd() < pr ? ITEMS[i] : ITEMS[j], ms: 1500, neden: (whyK.has(k) && rnd() < 0.5 ? whys[Math.floor(rnd() * whys.length)] : "") });
+        const pr = p === 19 ? 0.5 : 1 / (1 + Math.exp(-2 * (true_[i] - true_[j])));
+        const ms = Math.round(p === 19 ? 600 + 300 * rnd() : 900 + 2600 * Math.exp(-1.3 * Math.abs(true_[i] - true_[j])) + 500 * Math.abs(gauss()));
+        C.push({ id, sira: ++k, sol: ITEMS[i], sag: ITEMS[j], secilen: rnd() < pr ? ITEMS[i] : ITEMS[j], ms, neden: (whyK.has(k) && rnd() < 0.5 ? whys[Math.floor(rnd() * whys.length)] : "") });
       }
     }
     return { P, C, demo: true };
@@ -195,23 +211,24 @@
     });
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ölçeklere göre sığma profili">${g}</svg>`;
   }
-  function scatter(xs, ys, color, xlab){
+  function scatter(xs, ys, color, xlab, ylab = "tolerans", xd = 0, yd = 2, zeroY = true){
     const W = 340, H = 220, m = { l: 40, r: 12, t: 10, b: 36 };
     if (xs.length < 2) return `<p class="empty">Yeterli ölçüm yok.</p>`;
-    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys, 0), y1 = Math.max(...ys, 0);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = zeroY ? Math.min(...ys, 0) : Math.min(...ys), y1 = zeroY ? Math.max(...ys, 0) : Math.max(...ys);
     const px = (x1 - x0) * .08 || 1, py = (y1 - y0) * .1 || 1; x0 -= px; x1 += px; y0 -= py; y1 += py;
     const X = v => m.l + (W - m.l - m.r) * (v - x0) / (x1 - x0), Y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
-    let g = `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--axis)"/>`;
-    [x0 + px, (x0 + x1) / 2, x1 - px].forEach(v => g += `<text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle">${fmt(v, 0)}</text>`);
+    let g = zeroY ? `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--axis)"/>` : "";
+    if (!zeroY) [y0 + py, (y0 + y1) / 2, y1 - py].forEach(v => g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, yd)}</text>`);
+    [x0 + px, (x0 + x1) / 2, x1 - px].forEach(v => g += `<text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle">${fmt(v, xd)}</text>`);
     g += `<text x="${(W + m.l) / 2}" y="${H - 4}" text-anchor="middle">${esc(xlab)}</text>`;
-    g += `<text x="${m.l - 6}" y="${Y(0) + 4}" text-anchor="end">0</text>`;
+    if (zeroY) g += `<text x="${m.l - 6}" y="${Y(0) + 4}" text-anchor="end">0</text>`;
     // en küçük kareler doğrusu
     const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
     let sxy = 0, sxx = 0; xs.forEach((v, i) => { sxy += (v - mx) * (ys[i] - my); sxx += (v - mx) ** 2; });
     if (sxx) { const b = sxy / sxx, a = my - b * mx; const xa = Math.min(...xs), xb = Math.max(...xs);
       g += `<line x1="${X(xa)}" y1="${Y(a + b * xa)}" x2="${X(xb)}" y2="${Y(a + b * xb)}" stroke="var(--text-secondary)" stroke-width="1.5" stroke-dasharray="4 4"/>`; }
     xs.forEach((v, i) => g += `<circle cx="${X(v)}" cy="${Y(ys[i])}" r="5" fill="${color}" stroke="var(--surface-1)" stroke-width="2"/>` +
-      `<circle cx="${X(v)}" cy="${Y(ys[i])}" r="11" fill="transparent" data-tip="${esc(xlab + ": " + fmt(v, 1) + " · tolerans: " + fmt(ys[i]))}"/>`);
+      `<circle cx="${X(v)}" cy="${Y(ys[i])}" r="11" fill="transparent" data-tip="${esc(xlab + ": " + fmt(v, 1) + " · " + ylab + ": " + fmt(ys[i], yd))}"/>`);
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(xlab)} ile büyüğe tolerans">${g}</svg>`;
   }
 
@@ -222,9 +239,15 @@
     $("b-csv").disabled = !D.C.length;
     const out = $("out");
     if (!D.C.length) { out.innerHTML = `<p class="empty">Sheet'te henüz cevap yok.</p>`; return; }
-    const byId = {}; D.C.forEach(c => (byId[c.id] = byId[c.id] || []).push(c));
+    const byAll = {}; D.C.forEach(c => (byAll[c.id] = byAll[c.id] || []).push(c));
+    const TR = {}; Object.keys(byAll).forEach(id => TR[id] = triads(byAll[id]));
+    const flagged = Object.keys(byAll).filter(id => TR[id].zeta < ZMIN);
+    const keep = id => !(EXCL && TR[id].zeta < ZMIN);
+    const byId = {}; Object.keys(byAll).filter(keep).forEach(id => byId[id] = byAll[id]);
     const ids = Object.keys(byId);
-    const grp = bradleyTerry(D.C);
+    const CC = D.C.filter(c => keep(c.id));
+    if (!ids.length) { out.innerHTML = `<p class="empty">Bu filtreyle katılımcı kalmadı.</p>`; return; }
+    const grp = bradleyTerry(CC);
     const ind = {}; ids.forEach(id => ind[id] = bradleyTerry(byId[id]));
     const W = kendallW(ids.map(id => ind[id]));
     const Pm = Object.fromEntries(D.P.map(p => [p.id, p]));
@@ -239,11 +262,22 @@
     const pairs = [["mekan", "mobilya"], ["mekan", "obje"], ["mobilya", "obje"]].map(([a, b]) => {
       const r = spearman(T.map(t => t[a]), T.map(t => t[b])); return `<tr><td>${esc(OL.find(x => x.id === a).ad)} – ${esc(OL.find(x => x.id === b).ad)}</td><td>${fmt(r)}</td></tr>`; }).join("");
     const tableRows = ITEMS.map((it, i) => { const [o, n] = it.split("_"); return `<tr><td>${esc(OL.find(x => x.id === o).ad)}</td><td>${esc(DZ[n - 1].ad)}</td><td>${fmt(grp[i])}</td></tr>`; }).join("");
-    const whyArr = D.C.filter(c => c.neden).map(c => { const lab = it => { const [o, n] = it.split("_"); return OL.find(x => x.id === o).ad + " " + DZ[n - 1].ad.toLowerCase(); };
+    const whyArr = CC.filter(c => c.neden).map(c => { const lab = it => { const [o, n] = it.split("_"); return OL.find(x => x.id === o).ad + " " + DZ[n - 1].ad.toLowerCase(); };
       const other = c.secilen === c.sol ? c.sag : c.sol;
       return `<p>“${esc(c.neden)}”<span class="meta">${esc(lab(c.secilen))} seçildi · karşısında ${esc(lab(other))}</span></p>`; });
     const whys = whyArr.length ? `<div class="why-list">${whyArr.slice(0, 10).join("")}</div>` +
       (whyArr.length > 10 ? `<details><summary>Tümünü göster (${whyArr.length})</summary><div class="why-list" style="margin-top:10px">${whyArr.slice(10).join("")}</div></details>` : "") : "";
+
+    // tutarlılık: ölçek ve düzeye göre döngülere karışma (seçili katılımcılar)
+    const invSum = Array(ITEMS.length).fill(0); ids.forEach(id => TR[id].inv.forEach((v, i) => invSum[i] += v));
+    const invRows = OL.map(o => `<tr><td>${esc(o.ad)}</td>${DZ.map(d => `<td>${fmt(invSum[IDX[o.id + "_" + d.n]] / ids.length, 1)}</td>`).join("")}</tr>`).join("");
+    const zetas = ids.map(id => TR[id].zeta);
+    const zRows = Object.keys(byAll).sort((a, b) => TR[a].zeta - TR[b].zeta).map(id =>
+      `<tr><td>${esc(id)}</td><td>${TR[id].c}</td><td>${fmt(TR[id].zeta)}</td><td>${TR[id].zeta < ZMIN ? "⚠ tutarsız" : ""}${(EXCL && TR[id].zeta < ZMIN) ? " (çıkarıldı)" : ""}</td></tr>`).join("");
+    // karar süresi: çift başına ortanca süre × iki görselin sığma farkı
+    const rtBy = {}; CC.forEach(c => { if (!isFinite(c.ms) || c.ms <= 0 || c.ms > 30000) return; const k = [c.sol, c.sag].sort().join("|"); (rtBy[k] = rtBy[k] || []).push(c.ms); });
+    const rtK = Object.keys(rtBy), rtX = rtK.map(k => { const [a, b] = k.split("|"); return Math.abs(grp[IDX[a]] - grp[IDX[b]]); }), rtY = rtK.map(k => median(rtBy[k]) / 1000);
+    const rtR = rtK.length >= 3 ? spearman(rtX, rtY) : null;
 
     out.innerHTML = `
       <div class="demo-banner">ÖRNEK (SAHTE) VERİ — bu grafikler yalnızca görünümü göstermek için üretildi, gerçek cevap değil.</div>
@@ -268,6 +302,22 @@
       </div>
 
       <div class="card">
+        <h2>Karar süresi ve eşik</h2>
+        <p class="note">Her nokta bir görsel çifti. Yatay eksen iki görselin sığma değerleri arasındaki fark, dikey eksen o çiftte katılımcıların ortanca karar süresi. Fark küçüldükçe süre uzuyorsa, insanlar ikisi de “sığıyor”a yakınken duraksıyor demektir: eşyanın görünür olmaya başladığı eşik.</p>
+        <div class="r" style="font-size:13px;color:var(--text-secondary)">Spearman r = ${fmt(rtR)} · ${rtK.length} çift</div>
+        <div style="max-width:560px">${scatter(rtX, rtY, "var(--series-1)", "Sığma farkı", "süre (sn)", 1, 1, false)}</div>
+      </div>
+
+      <div class="card">
+        <h2>Tutarlılık</h2>
+        <p class="note">Döngüsel üçlü: A, B'ye; B, C'ye tercih edilmiş ama C de A'ya tercih edilmiş. ζ = 1 tamamen tutarlı demek; rastgele tıklayan birinde ζ yaklaşık 0,2 olur; ζ < ${fmt(ZMIN, 1)} olanları işaretliyorum. Ortalama ζ = ${fmt(zetas.reduce((a, b) => a + b, 0) / zetas.length)}.</p>
+        <label style="display:inline-flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 12px"><input type="checkbox" id="excl" ${EXCL ? "checked" : ""}> Tutarsız katılımcıları (${flagged.length}) analizden çıkar</label>
+        <p class="note" style="margin-top:0">Görsel başına, bir katılımcının karıştığı ortalama döngü sayısı. Bir ölçek ya da düzeyde yoğunlaşıyorsa, sığma yargısı orada kararsız demektir.</p>
+        <table style="max-width:560px"><thead><tr><th>Ölçek</th>${DZ.map(d => `<th>${esc(d.ad)}</th>`).join("")}</tr></thead><tbody>${invRows}</tbody></table>
+        <details><summary>Katılımcı bazında</summary><table style="max-width:560px"><thead><tr><th>Katılımcı</th><th>Döngü</th><th>ζ</th><th></th></tr></thead><tbody>${zRows}</tbody></table></details>
+      </div>
+
+      <div class="card">
         <h2>Ölçekler birbirine bağlı mı?</h2>
         <p class="note">Kişilerin büyüğe toleransları ölçekler arasında ne kadar birlikte değişiyor (Spearman r, n = ${T.length}).</p>
         <table style="max-width:420px"><thead><tr><th>Ölçek çifti</th><th>r</th></tr></thead><tbody>${pairs}</tbody></table>
@@ -278,6 +328,7 @@
         ${whys || `<p class="empty">Henüz cevap yok.</p>`}
       </div>`;
     bindTips(out);
+    const ex = $("excl"); if (ex) ex.onchange = () => { EXCL = ex.checked; render(DATA); };
   }
 
   $("b-load").onclick = async () => {
