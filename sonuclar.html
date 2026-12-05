@@ -173,7 +173,7 @@
       for (let i = 0; i < ITEMS.length; i++) for (let j = i + 1; j < ITEMS.length; j++) {
         const pr = p === 19 ? 0.5 : 1 / (1 + Math.exp(-2 * (true_[i] - true_[j])));
         const ms = Math.round(p === 19 ? 600 + 300 * rnd() : 900 + 2600 * Math.exp(-1.3 * Math.abs(true_[i] - true_[j])) + 500 * Math.abs(gauss()));
-        C.push({ id, sira: ++k, sol: ITEMS[i], sag: ITEMS[j], secilen: rnd() < pr ? ITEMS[i] : ITEMS[j], ms, neden: (whyK.has(k) && rnd() < 0.5 ? whys[Math.floor(rnd() * whys.length)] : "") });
+        C.push({ id, sira: ++k, sol: ITEMS[i], sag: ITEMS[j], secilen: rnd() < pr ? ITEMS[i] : ITEMS[j], ms, neden: (whyK.has(k) ? "his:" + ["rahat","sikisik","kaybolmus","tuhaf","fark-etmedim"][Math.floor(rnd() * 5)] + (rnd() < 0.3 ? " | " + whys[Math.floor(rnd() * whys.length)] : "") : "") });
       }
     }
     const BK = ["oturan", "ayakta", "oturan", "disaridan", "oturan", "emin-degil"];
@@ -268,9 +268,9 @@
     const pairs = [["mekan", "mobilya"], ["mekan", "obje"], ["mobilya", "obje"]].map(([a, b]) => {
       const r = spearman(T.map(t => t[a]), T.map(t => t[b])); return `<tr><td>${esc(OL.find(x => x.id === a).ad)} – ${esc(OL.find(x => x.id === b).ad)}</td><td>${fmt(r)}</td></tr>`; }).join("");
     const tableRows = ITEMS.map((it, i) => `<tr><td>${esc(itemLabel(it))}</td><td>${fmt(grp[i])}</td></tr>`).join("");
-    const whyArr = CC.filter(c => c.neden).map(c => { const lab = itemLabel;
+    const whyArr = CC.filter(c => c.neden && !/^his:[^|]*$/.test(c.neden)).map(c => { const lab = itemLabel;
       const other = c.secilen === c.sol ? c.sag : c.sol;
-      return `<p>“${esc(c.neden)}”<span class="meta">${esc(lab(c.secilen))} seçildi · karşısında ${esc(lab(other))}</span></p>`; });
+      return `<p>“${esc(c.neden.replace(/^his:[^|]*\| ?/, ""))}”<span class="meta">${esc(lab(c.secilen))} seçildi · karşısında ${esc(lab(other))}</span></p>`; });
     const whys = whyArr.length ? `<div class="why-list">${whyArr.slice(0, 10).join("")}</div>` +
       (whyArr.length > 10 ? `<details><summary>Tümünü göster (${whyArr.length})</summary><div class="why-list" style="margin-top:10px">${whyArr.slice(10).join("")}</div></details>` : "") : "";
 
@@ -290,6 +290,11 @@
     const bk = {}; QQ.filter(q => q.sag === "bakis").forEach(q => bk[q.secilen] = (bk[q.secilen] || 0) + 1);
     const bkN = Object.values(bk).reduce((a, b) => a + b, 0);
     const bakisHTML = bkN ? `<table style="max-width:420px"><tbody>${Object.keys(BKL).map(k => `<tr><td>${esc(BKL[k])}</td><td>${bk[k] || 0}</td><td>${fmt(100 * (bk[k] || 0) / bkN, 0)}%</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Henüz cevap yok.</p>`;
+    const HIS = { rahat: "Rahat", sikisik: "Sıkışık", kaybolmus: "Kaybolmuş", tuhaf: "Tuhaf", "fark-etmedim": "Fark etmedim" };
+    const hisRows = CC.filter(c => /^his:/.test(c.neden)).map(c => ({ his: c.neden.slice(4).split(" | ")[0], it: c.secilen }));
+    const grpOf = it => it === window.SIGMA_ORTAK ? "Ortak" : OL.find(x => x.id === it.split("_")[0]).ad + " " + DZ[+it.split("_")[1] - 1].ad.toLowerCase();
+    const hisCols = [...new Set(hisRows.map(h => grpOf(h.it)))].sort();
+    const hisHTML = hisRows.length ? `<p class="note">Seçilen görsele göre his dağılımı (${hisRows.length} cevap).</p><div style="overflow-x:auto"><table><thead><tr><th>His</th>${hisCols.map(c => `<th>${esc(c)}</th>`).join("")}<th>Toplam</th></tr></thead><tbody>${Object.keys(HIS).map(k => { const rs = hisRows.filter(h => h.his === k); return `<tr><td>${esc(HIS[k])}</td>${hisCols.map(c => `<td>${rs.filter(h => grpOf(h.it) === c).length || ""}</td>`).join("")}<td>${rs.length}</td></tr>`; }).join("")}</tbody></table></div>` : "";
     const anlamHTML = QQ.filter(q => q.sag === "sigmak_anlami" && q.neden).map(q => `<p>“${esc(q.neden)}”</p>`).join("");
 
     out.innerHTML = `
@@ -349,6 +354,7 @@
 
       <div class="card">
         <h2>“Bu görüntüde kendini nasıl hissettin?” cevapları</h2>
+        ${hisHTML}
         ${whys || `<p class="empty">Henüz cevap yok.</p>`}
       </div>`;
     bindTips(out);
