@@ -45,6 +45,8 @@
   .pick:hover{border-color:var(--accent)}
   .pick:active{transform:scale(.99)}
   .pick.chosen{border-color:var(--accent)}
+  .phone-warn{background:#fff4dc;color:#7a4f00;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 16px;max-width:62ch}
+  .scene-img{display:block;width:100%;max-width:900px;border-radius:14px;margin:6px 0 18px}
   .practice{text-align:center;font:600 13px ui-sans-serif,system-ui,sans-serif;color:#8a5a00;background:#fff4dc;border-radius:8px;padding:6px 10px;max-width:360px;margin:0 auto 10px}
   .hint{text-align:center;font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin-top:14px}
   @media (max-width:720px){ .pair{grid-template-columns:1fr} .pick .key{display:none} }
@@ -72,9 +74,9 @@
 
   <!-- 1. Giriş -->
   <section class="screen on narrow" id="s-intro">
-    <h1>Hangisi sana daha çok sığıyor?</h1>
+    <h1>Bu odada otursan, hangisi sana daha çok sığardı?</h1>
     <p>Bu kısa test, bir dönem ödevi için mekân, mobilya ve eşyanın bedene “sığma” deneyimini araştırıyor.</p>
-    <p>Ekranda her seferinde iki görüntü göreceksin. Kendini o görüntünün içinde, kameranın durduğu yerde düşün ve sana <em>daha çok sığan</em> hangisiyse onu seç. Doğru ya da yanlış cevap yok; uzun düşünme, ilk hissine güven.</p>
+    <p>Birazdan bir odaya yerleşeceksin: bir masaya oturmuş olacaksın, önünde bir fincan duracak. Sonra ekranda her seferinde aynı odanın iki hâlini göreceksin. Bu fotoğrafları dışarıdan değerlendirme; kendini o sandalyede, o masada otururken düşün ve sana <em>daha çok sığan</em> hangisiyse onu seç. Doğru ya da yanlış cevap yok; ilk hissine güven.</p>
     <ul class="plain ui muted" style="font-size:15px">
       <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
       <li>Önce 3 deneme karşılaştırması, ardından 45 karşılaştırma; toplam yaklaşık 5–6 dakika.</li>
@@ -82,23 +84,33 @@
       <li>Arada birkaç kez neden o görüntüyü seçtiğin sorulacak; cevaplamak isteğe bağlı.</li>
       <li>Ad, e-posta gibi kimlik bilgisi istenmiyor. Cevaplar yalnızca bu çalışmada kullanılacak.</li>
     </ul>
+    <div class="phone-warn ui" id="phoneWarn" hidden>Telefondan girmişsin gibi görünüyor. Görüntülerin içine girebilmek için bu testi <strong>bilgisayardan</strong> çözmeni rica ediyoruz. Yine de devam etmek istersen telefonunu yatay tut.</div>
     <button class="btn" id="b-start">Başla</button>
     <p class="status" id="resume-note" hidden></p>
+  </section>
+
+  <!-- 1b. Odaya yerleşme -->
+  <section class="screen narrow" id="s-scene" style="max-width:900px">
+    <h2>Bu odadasın.</h2>
+    <img class="scene-img" src="img/ortak.jpg" alt="Bir oda, ortasında bir masa ve masanın üstünde bir fincan">
+    <p>Bu masaya oturmuşsun; fincan önünde duruyor. Biraz zaman ayır ve kendini bu sandalyede hayal et: odanın büyüklüğü, masanın yüksekliği, fincanın elindeki ağırlığı.</p>
+    <p>Birazdan bu odada bir şey değişecek: bazen oda, bazen masa, bazen fincan. Her seferinde kendini yine bu sandalyede düşün.</p>
+    <button class="btn" id="b-scene">Hazırım</button>
   </section>
 
   <!-- 2. Karşılaştırmalar -->
   <section class="screen" id="s-pairs">
     <div class="top ui"><div class="bar"><i id="prog"></i></div><span class="count" id="count">1 / 45</span></div>
     <p class="practice ui" id="practiceTag" hidden>Deneme turu: bu seçimler kaydedilmiyor</p>
-    <p class="q">Hangisi sana daha çok sığıyor?</p>
+    <p class="q">Bu odada otursan, hangisi sana daha çok sığardı?</p>
     <div class="pair" id="pair">
       <button class="pick" id="pL" aria-label="Soldaki görüntü"><img id="iL" alt=""><span class="key">← sol ok</span></button>
       <button class="pick" id="pR" aria-label="Sağdaki görüntü"><img id="iR" alt=""><span class="key">sağ ok →</span></button>
     </div>
     <p class="hint" id="hint">Görüntüye dokun ya da klavyede ← / → tuşlarını kullan.</p>
     <div class="why" id="why" hidden>
-      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Bunu neden seçtin?</strong> <span class="muted">(isteğe bağlı)</span></p>
-      <textarea id="whyText" placeholder="Aklına ilk gelen…"></textarea>
+      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Bu görüntüde kendini nasıl hissettin?</strong> <span class="muted">(isteğe bağlı)</span></p>
+      <textarea id="whyText" placeholder="O sandalyede otururken…"></textarea>
       <div class="row"><button class="btn ghost" id="b-skip">Geç</button><button class="btn" id="b-why">Devam</button></div>
     </div>
   </section>
@@ -188,7 +200,7 @@
   const OL = window.SIGMA_OLCEKLER, DZ = window.SIGMA_DUZEYLER;
   const ITEMS = [];
   OL.forEach(o => DZ.forEach(d => { const it = window.SIGMA_ITEM(o.id, d.n); if (!ITEMS.includes(it)) ITEMS.push(it); }));
-  const KEY = "sigma-test-v3";
+  const KEY = "sigma-test-v4";
   const NPRAC = 3;
   const NWHY = 8;
 
@@ -227,8 +239,11 @@
     if (S.phase === "deneme" && S.pk >= NPRAC) { save(); show("s-ready"); return; }
     save();
     if (S.k >= S.pairs.length) { show("s-body"); return; }
+    if (S.phase === "deneme" && S.pk === 0) { show("s-scene"); return; }
     show("s-pairs"); render();
   };
+  $("b-scene").onclick = () => { show("s-pairs"); render(); };
+  if (window.matchMedia("(max-width:720px)").matches) $("phoneWarn").hidden = false;
   $("b-main").onclick = () => { S.phase = "test"; save(); show("s-pairs"); render(); };
 
   let tShown = 0, busy = false, pendingWhy = null;
