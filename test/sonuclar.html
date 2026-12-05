@@ -68,7 +68,7 @@
 <div class="viz-root" id="root">
 <main>
   <h1>Sığma testi — sonuçlar</h1>
-  <p class="sub">İkili karşılaştırmalardan Bradley–Terry modeliyle her görsele bir sığma değeri hesaplanır. Değer yükseldikçe görsel, karşılaştırmalarda “daha çok sığıyor” diye daha sık seçilmiştir. Değerler görecelidir: sıfır, 12 görselin ortalamasıdır.</p>
+  <p class="sub">İkili karşılaştırmalardan Bradley–Terry modeliyle her görsele bir sığma değeri hesaplanır. Değer yükseldikçe görsel, karşılaştırmalarda “daha çok sığıyor” diye daha sık seçilmiştir. Değerler görecelidir: sıfır, 10 görselin ortalamasıdır. “Uygun” düzey üç ölçekte de aynı ortak sahnedir, bu yüzden üç profil aynı noktadan geçer.</p>
 
   <div class="controls">
     <button class="primary" id="b-load">Kayıtları getir</button>
@@ -88,7 +88,8 @@
 <script>
 (function(){
   const OL = window.SIGMA_OLCEKLER, DZ = window.SIGMA_DUZEYLER;
-  const ITEMS = []; OL.forEach(o => DZ.forEach(d => ITEMS.push(o.id + "_" + d.n)));
+  const IT = window.SIGMA_ITEM;
+  const ITEMS = []; OL.forEach(o => DZ.forEach(d => { const it = IT(o.id, d.n); if (!ITEMS.includes(it)) ITEMS.push(it); }));
   const IDX = Object.fromEntries(ITEMS.map((it, i) => [it, i]));
   const SER = { mekan: "var(--series-1)", mobilya: "var(--series-2)", obje: "var(--series-3)" };
   const $ = id => document.getElementById(id);
@@ -140,6 +141,7 @@
     const cmax = n % 2 ? (n ** 3 - n) / 24 : (n ** 3 - 4 * n) / 24;
     return { c, zeta: 1 - c / cmax, inv };
   }
+  function itemLabel(it){ if (it === window.SIGMA_ORTAK) return "Ortak sahne (uygun)"; const [o, n] = it.split("_"); return OL.find(x => x.id === o).ad + " " + DZ[n - 1].ad.toLowerCase(); }
   const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const ZMIN = 0.4; // rastgele tıklamada beklenen ζ ≈ 0,21 (12 görsel), çoğu zaman 0,4 altı
   let EXCL = false;
@@ -159,14 +161,14 @@
     const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
     const base = { mekan: [-1.1, 1.0, 0.5, -0.4], mobilya: [-1.3, 1.1, 0.0, -1.0], obje: [-0.6, 0.9, 0.3, -0.9] };
     const P = [], C = [];
-    const whys = ["Eğilmeden geçebileceğim için", "Masaya rahat yaklaşabilirim gibi geldi", "Fincan elime göre çok küçük duruyor", "Bu oda beni yutuyor sanki", "Diğeri oyuncak gibi", "Kolumu uzatınca yetişirim", "Garip ama tanıdık", "Orantısız ama kullanılabilir"];
+    const whys = ["Eğilmeden geçebileceğim için", "Masaya rahat yaklaşabilirim gibi geldi", "Fincan elime göre çok küçük duruyor", "Bu oda beni yutuyor sanki", "Tavan başıma değecek gibi", "Diğeri oyuncak gibi", "Kolumu uzatınca yetişirim", "Garip ama tanıdık", "Orantısız ama kullanılabilir"];
     for (let p = 0; p < 20; p++) {
       const id = "ornek" + (p + 1), boy = Math.round(170 + 9 * gauss()), el = Math.round((boy * 0.108 + 0.6 * gauss()) * 2) / 2;
       const t = 0.035 * (boy - 170) + 0.35 * gauss(), tObj = 0.25 * (el - 18.4) + 0.35 * gauss();
-      const true_ = ITEMS.map(it => { const [o, n] = it.split("_"); const lv = +n; let v = base[o][lv - 1] + 0.3 * gauss();
+      const true_ = ITEMS.map(it => { if (it === window.SIGMA_ORTAK) return 1.0 + 0.2 * gauss(); const [o, n] = it.split("_"); const lv = +n; let v = base[o][lv - 1] + 0.3 * gauss();
         const tt = o === "obje" ? tObj : t; if (lv >= 3) v += tt; if (lv === 1) v -= tt * 0.5; return v; });
       P.push({ id, grup: ["18-24", "25-34", "35-44"][p % 3], cinsiyet: "", boy, el: p === 4 ? null : el, sure: 380 + Math.round(90 * rnd()) });
-      let k = 0; const whyK = new Set(); while (whyK.size < 9) whyK.add(1 + Math.floor(rnd() * 66));
+      let k = 0; const whyK = new Set(); while (whyK.size < 8) whyK.add(1 + Math.floor(rnd() * 45));
       for (let i = 0; i < ITEMS.length; i++) for (let j = i + 1; j < ITEMS.length; j++) {
         const pr = p === 19 ? 0.5 : 1 / (1 + Math.exp(-2 * (true_[i] - true_[j])));
         const ms = Math.round(p === 19 ? 600 + 300 * rnd() : 900 + 2600 * Math.exp(-1.3 * Math.abs(true_[i] - true_[j])) + 500 * Math.abs(gauss()));
@@ -187,7 +189,7 @@
   }
   function profileChart(sc){
     const W = 720, H = 300, m = { l: 48, r: 96, t: 14, b: 40 };
-    const vals = []; OL.forEach(o => DZ.forEach(d => vals.push(sc[IDX[o.id + "_" + d.n]])));
+    const vals = []; OL.forEach(o => DZ.forEach(d => vals.push(sc[IDX[IT(o.id, d.n)]])));
     let lo = Math.min(...vals, -0.5), hi = Math.max(...vals, 0.5); const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
     const x = i => m.l + (W - m.l - m.r) * (i / (DZ.length - 1));
     const y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
@@ -198,12 +200,12 @@
     g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)" stroke-width="1"/>`;
     DZ.forEach((d, i) => g += `<text x="${x(i)}" y="${H - m.b + 22}" text-anchor="middle">${esc(d.ad)} (×${fmt(d.carpan, 1)})</text>`);
     // direct labels: aynı yere düşerse ayır
-    const ends = OL.map(o => ({ o, v: sc[IDX[o.id + "_" + DZ.length]] })).sort((a, b) => b.v - a.v);
+    const ends = OL.map(o => ({ o, v: sc[IDX[IT(o.id, DZ.length)]] })).sort((a, b) => b.v - a.v);
     let lastY = -1e9; ends.forEach(e => { let yy = y(e.v); if (yy - lastY < 16) yy = lastY + 16; e.ly = yy; lastY = yy; });
     OL.forEach(o => {
-      const pts = DZ.map((d, i) => [x(i), y(sc[IDX[o.id + "_" + d.n]])]);
+      const pts = DZ.map((d, i) => [x(i), y(sc[IDX[IT(o.id, d.n)]])]);
       g += `<polyline fill="none" stroke="${SER[o.id]}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
-      DZ.forEach((d, i) => { const v = sc[IDX[o.id + "_" + d.n]];
+      DZ.forEach((d, i) => { const v = sc[IDX[IT(o.id, d.n)]];
         g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="4.5" fill="${SER[o.id]}" stroke="var(--surface-1)" stroke-width="2"/>` +
              `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="13" fill="transparent" data-tip="${esc(o.ad + " · " + d.ad + ": " + fmt(v))}"/>`; });
       const e = ends.find(e => e.o === o);
@@ -261,8 +263,8 @@
       return `<div class="panel"><h3>${esc(ad)} × ${esc(lab.split(" (")[0].toLowerCase())}</h3><div class="r">Spearman r = ${fmt(r)} · n = ${c.n}</div>${scatter(c.xs, c.ys, SER[o], lab)}</div>`; }).join("");
     const pairs = [["mekan", "mobilya"], ["mekan", "obje"], ["mobilya", "obje"]].map(([a, b]) => {
       const r = spearman(T.map(t => t[a]), T.map(t => t[b])); return `<tr><td>${esc(OL.find(x => x.id === a).ad)} – ${esc(OL.find(x => x.id === b).ad)}</td><td>${fmt(r)}</td></tr>`; }).join("");
-    const tableRows = ITEMS.map((it, i) => { const [o, n] = it.split("_"); return `<tr><td>${esc(OL.find(x => x.id === o).ad)}</td><td>${esc(DZ[n - 1].ad)}</td><td>${fmt(grp[i])}</td></tr>`; }).join("");
-    const whyArr = CC.filter(c => c.neden).map(c => { const lab = it => { const [o, n] = it.split("_"); return OL.find(x => x.id === o).ad + " " + DZ[n - 1].ad.toLowerCase(); };
+    const tableRows = ITEMS.map((it, i) => `<tr><td>${esc(itemLabel(it))}</td><td>${fmt(grp[i])}</td></tr>`).join("");
+    const whyArr = CC.filter(c => c.neden).map(c => { const lab = itemLabel;
       const other = c.secilen === c.sol ? c.sag : c.sol;
       return `<p>“${esc(c.neden)}”<span class="meta">${esc(lab(c.secilen))} seçildi · karşısında ${esc(lab(other))}</span></p>`; });
     const whys = whyArr.length ? `<div class="why-list">${whyArr.slice(0, 10).join("")}</div>` +
@@ -270,7 +272,7 @@
 
     // tutarlılık: ölçek ve düzeye göre döngülere karışma (seçili katılımcılar)
     const invSum = Array(ITEMS.length).fill(0); ids.forEach(id => TR[id].inv.forEach((v, i) => invSum[i] += v));
-    const invRows = OL.map(o => `<tr><td>${esc(o.ad)}</td>${DZ.map(d => `<td>${fmt(invSum[IDX[o.id + "_" + d.n]] / ids.length, 1)}</td>`).join("")}</tr>`).join("");
+    const invRows = OL.map(o => `<tr><td>${esc(o.ad)}</td>${DZ.map(d => `<td>${fmt(invSum[IDX[IT(o.id, d.n)]] / ids.length, 1)}${d.n === 2 ? "*" : ""}</td>`).join("")}</tr>`).join("");
     const zetas = ids.map(id => TR[id].zeta);
     const zRows = Object.keys(byAll).sort((a, b) => TR[a].zeta - TR[b].zeta).map(id =>
       `<tr><td>${esc(id)}</td><td>${TR[id].c}</td><td>${fmt(TR[id].zeta)}</td><td>${TR[id].zeta < ZMIN ? "⚠ tutarsız" : ""}${(EXCL && TR[id].zeta < ZMIN) ? " (çıkarıldı)" : ""}</td></tr>`).join("");
@@ -292,7 +294,7 @@
         <p class="note">Her ölçekte dört düzeyin sığma değeri (tüm katılımcılar birlikte).</p>
         <div class="legend">${OL.map(o => `<span><i style="background:${SER[o.id]}"></i>${esc(o.ad)}</span>`).join("")}</div>
         ${profileChart(grp)}
-        <details><summary>Tablo olarak göster</summary><table><thead><tr><th>Ölçek</th><th>Düzey</th><th>Sığma değeri</th></tr></thead><tbody>${tableRows}</tbody></table></details>
+        <details><summary>Tablo olarak göster</summary><table><thead><tr><th>Görsel</th><th>Sığma değeri</th></tr></thead><tbody>${tableRows}</tbody></table></details>
       </div>
 
       <div class="card">
@@ -310,9 +312,9 @@
 
       <div class="card">
         <h2>Tutarlılık</h2>
-        <p class="note">Döngüsel üçlü: A, B'ye; B, C'ye tercih edilmiş ama C de A'ya tercih edilmiş. ζ = 1 tamamen tutarlı demek; rastgele tıklayan birinde ζ yaklaşık 0,2 olur; ζ < ${fmt(ZMIN, 1)} olanları işaretliyorum. Ortalama ζ = ${fmt(zetas.reduce((a, b) => a + b, 0) / zetas.length)}.</p>
+        <p class="note">Döngüsel üçlü: A, B'ye; B, C'ye tercih edilmiş ama C de A'ya tercih edilmiş. ζ = 1 tamamen tutarlı demek; rastgele tıklayan birinde ζ yaklaşık 0,25 olur; ζ < ${fmt(ZMIN, 1)} olanları işaretliyorum. Ortalama ζ = ${fmt(zetas.reduce((a, b) => a + b, 0) / zetas.length)}.</p>
         <label style="display:inline-flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 12px"><input type="checkbox" id="excl" ${EXCL ? "checked" : ""}> Tutarsız katılımcıları (${flagged.length}) analizden çıkar</label>
-        <p class="note" style="margin-top:0">Görsel başına, bir katılımcının karıştığı ortalama döngü sayısı. Bir ölçek ya da düzeyde yoğunlaşıyorsa, sığma yargısı orada kararsız demektir.</p>
+        <p class="note" style="margin-top:0">Görsel başına, bir katılımcının karıştığı ortalama döngü sayısı. Bir ölçek ya da düzeyde yoğunlaşıyorsa, sığma yargısı orada kararsız demektir. (* Uygun sütunu üç ölçekte aynı ortak sahnedir.)</p>
         <table style="max-width:560px"><thead><tr><th>Ölçek</th>${DZ.map(d => `<th>${esc(d.ad)}</th>`).join("")}</tr></thead><tbody>${invRows}</tbody></table>
         <details><summary>Katılımcı bazında</summary><table style="max-width:560px"><thead><tr><th>Katılımcı</th><th>Döngü</th><th>ζ</th><th></th></tr></thead><tbody>${zRows}</tbody></table></details>
       </div>

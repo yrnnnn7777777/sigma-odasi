@@ -15,9 +15,11 @@ Google Sheet bağlantısı (bir kez):
 Cevaplar iki sayfaya düşer: "katilimcilar" (kişi başına bir satır) ve
 "karsilastirmalar" (her seçim bir satır, "neden" cevapları dahil).
 
-Görselleri değiştirmek: img/ klasöründeki mekan_1..4, mobilya_1..4, obje_1..4
-dosyalarını aynı adlarla (jpg, 4:3) değiştir. 1 = çok küçük, 2 = uygun,
-3 = büyük, 4 = çok büyük.
+Görseller (tek sahne: oda + masa + fincan, 10 görsel, 45 karşılaştırma):
+img/ortak.jpg = her şey uygun ölçekte (üç ölçeğin "uygun" düzeyi).
+mekan_1/3/4 = yalnızca oda, mobilya_1/3/4 = yalnızca masa, obje_1/3/4 = yalnızca fincan
+ölçek değiştiriyor. 1 = çok küçük (×0,5), 3 = büyük (×1,5), 4 = çok büyük (×2).
+Değiştirmek için aynı adlarla (jpg, 4:3) yenisini koy.
 
 Not: Sonuç sayfası adresini bilen biri anonim cevapları görebilir;
 kimlik bilgisi toplanmadığı için bu bilinçli olarak böyle bırakıldı.

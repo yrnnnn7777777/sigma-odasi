@@ -74,7 +74,7 @@
     <p>Ekranda her seferinde iki görüntü göreceksin. Kendini o görüntünün içinde, kameranın durduğu yerde düşün ve sana <em>daha çok sığan</em> hangisiyse onu seç. Doğru ya da yanlış cevap yok; uzun düşünme, ilk hissine güven.</p>
     <ul class="plain ui muted" style="font-size:15px">
       <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
-      <li>66 karşılaştırma, yaklaşık 6–8 dakika.</li>
+      <li>45 karşılaştırma, yaklaşık 4–5 dakika.</li>
       <li>Arada birkaç kez neden o görüntüyü seçtiğin sorulacak; cevaplamak isteğe bağlı.</li>
       <li>Ad, e-posta gibi kimlik bilgisi istenmiyor. Cevaplar yalnızca bu çalışmada kullanılacak.</li>
     </ul>
@@ -84,7 +84,7 @@
 
   <!-- 2. Karşılaştırmalar -->
   <section class="screen" id="s-pairs">
-    <div class="top ui"><div class="bar"><i id="prog"></i></div><span class="count" id="count">1 / 66</span></div>
+    <div class="top ui"><div class="bar"><i id="prog"></i></div><span class="count" id="count">1 / 45</span></div>
     <p class="q">Hangisi sana daha çok sığıyor?</p>
     <div class="pair" id="pair">
       <button class="pick" id="pL" aria-label="Soldaki görüntü"><img id="iL" alt=""><span class="key">← sol ok</span></button>
@@ -164,9 +164,9 @@
 (function(){
   const OL = window.SIGMA_OLCEKLER, DZ = window.SIGMA_DUZEYLER;
   const ITEMS = [];
-  OL.forEach(o => DZ.forEach(d => ITEMS.push(o.id + "_" + d.n)));
-  const KEY = "sigma-test-v1";
-  const NWHY = 9;
+  OL.forEach(o => DZ.forEach(d => { const it = window.SIGMA_ITEM(o.id, d.n); if (!ITEMS.includes(it)) ITEMS.push(it); }));
+  const KEY = "sigma-test-v2";
+  const NWHY = 8;
 
   const $ = id => document.getElementById(id);
   const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0,0); };
