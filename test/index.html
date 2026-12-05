@@ -45,6 +45,7 @@
   .pick:hover{border-color:var(--accent)}
   .pick:active{transform:scale(.99)}
   .pick.chosen{border-color:var(--accent)}
+  .practice{text-align:center;font:600 13px ui-sans-serif,system-ui,sans-serif;color:#8a5a00;background:#fff4dc;border-radius:8px;padding:6px 10px;max-width:360px;margin:0 auto 10px}
   .hint{text-align:center;font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin-top:14px}
   @media (max-width:720px){ .pair{grid-template-columns:1fr} .pick .key{display:none} }
 
@@ -54,8 +55,10 @@
   .row{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
 
   /* son sorular */
-  label.f{display:block;font:500 14px ui-sans-serif,system-ui,sans-serif;margin:18px 0 6px}
-  input[type=number],input[type=text],select{font:16px ui-sans-serif,system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:180px;background:#fff}
+  fieldset.f-set{border:0;padding:0;margin:0}
+  fieldset.f-set legend{padding:0}
+  label.f,legend.f{display:block;font:500 14px ui-sans-serif,system-ui,sans-serif;margin:18px 0 6px}
+  input[type=number],input[type=text],select{font:16px ui-sans-serif,system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:230px;background:#fff}
   .check{display:flex;gap:8px;align-items:center;font:14px ui-sans-serif,system-ui,sans-serif;margin-top:8px;color:var(--ink2)}
   .hand{display:flex;gap:20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:6px}
   .hand svg{flex:none}
@@ -74,7 +77,8 @@
     <p>Ekranda her seferinde iki görüntü göreceksin. Kendini o görüntünün içinde, kameranın durduğu yerde düşün ve sana <em>daha çok sığan</em> hangisiyse onu seç. Doğru ya da yanlış cevap yok; uzun düşünme, ilk hissine güven.</p>
     <ul class="plain ui muted" style="font-size:15px">
       <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
-      <li>45 karşılaştırma, yaklaşık 4–5 dakika.</li>
+      <li>Önce 3 deneme karşılaştırması, ardından 45 karşılaştırma; toplam yaklaşık 5–6 dakika.</li>
+      <li>Görüntüler büyük ekranda daha iyi görünür; mümkünse bilgisayardan katıl.</li>
       <li>Arada birkaç kez neden o görüntüyü seçtiğin sorulacak; cevaplamak isteğe bağlı.</li>
       <li>Ad, e-posta gibi kimlik bilgisi istenmiyor. Cevaplar yalnızca bu çalışmada kullanılacak.</li>
     </ul>
@@ -85,6 +89,7 @@
   <!-- 2. Karşılaştırmalar -->
   <section class="screen" id="s-pairs">
     <div class="top ui"><div class="bar"><i id="prog"></i></div><span class="count" id="count">1 / 45</span></div>
+    <p class="practice ui" id="practiceTag" hidden>Deneme turu: bu seçimler kaydedilmiyor</p>
     <p class="q">Hangisi sana daha çok sığıyor?</p>
     <div class="pair" id="pair">
       <button class="pick" id="pL" aria-label="Soldaki görüntü"><img id="iL" alt=""><span class="key">← sol ok</span></button>
@@ -98,10 +103,28 @@
     </div>
   </section>
 
+  <!-- 2b. Deneme bitti -->
+  <section class="screen narrow" id="s-ready">
+    <h2>Deneme turu bitti.</h2>
+    <p>Şimdi asıl test başlıyor: 45 karşılaştırma. Yine kendini görüntünün içinde, kameranın durduğu yerde düşün ve ilk hissine güven.</p>
+    <button class="btn" id="b-main">Teste başla</button>
+  </section>
+
   <!-- 3. Son sorular -->
   <section class="screen narrow" id="s-body">
     <h2>Son birkaç soru</h2>
     <p class="muted ui" style="font-size:15px">Bu soruları bilerek sona bıraktık; karşılaştırmaları bedenini ölçmeden yapmanı istedik.</p>
+
+    <label class="f" for="sAnlam">Bu testte “sığmak” senin için ne anlama geldi? <span class="muted">(isteğe bağlı)</span></label>
+    <textarea id="sAnlam" placeholder="Kendi kelimelerinle…"></textarea>
+
+    <fieldset class="f-set">
+      <legend class="f">Görüntülere bakarken kendini nerede hissettin? <span class="muted">(isteğe bağlı)</span></legend>
+      <label class="check"><input type="radio" name="bakis" value="oturan"> Masaya oturmuş biri olarak</label>
+      <label class="check"><input type="radio" name="bakis" value="ayakta"> Ayakta duran biri olarak</label>
+      <label class="check"><input type="radio" name="bakis" value="disaridan"> Sahneye dışarıdan bakan biri olarak</label>
+      <label class="check"><input type="radio" name="bakis" value="emin-degil"> Emin değilim</label>
+    </fieldset>
 
     <label class="f" for="grup">Yaşın</label>
     <select id="grup">
@@ -165,7 +188,8 @@
   const OL = window.SIGMA_OLCEKLER, DZ = window.SIGMA_DUZEYLER;
   const ITEMS = [];
   OL.forEach(o => DZ.forEach(d => { const it = window.SIGMA_ITEM(o.id, d.n); if (!ITEMS.includes(it)) ITEMS.push(it); }));
-  const KEY = "sigma-test-v2";
+  const KEY = "sigma-test-v3";
+  const NPRAC = 3;
   const NWHY = 8;
 
   const $ = id => document.getElementById(id);
@@ -182,7 +206,8 @@
       pairs.push(Math.random() < .5 ? [ITEMS[i], ITEMS[j]] : [ITEMS[j], ITEMS[i]]);
     shuffle(pairs);
     const why = shuffle([...Array(pairs.length).keys()]).slice(0, NWHY);
-    return { id: rid(), t0: Date.now(), pairs, why, k: 0, answers: [], sent: false };
+    const practice = shuffle(pairs.slice()).slice(0, NPRAC).map(p => p.slice().reverse());
+    return { id: rid(), t0: Date.now(), pairs, why, k: 0, answers: [], sent: false, phase: "deneme", practice, pk: 0 };
   }
   let S = null;
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -198,25 +223,38 @@
   $("b-start").onclick = () => {
     const p = load();
     S = (p && !p.sent && p.k < p.pairs.length) ? p : newState();
+    if (!S.phase) S.phase = "test";
+    if (S.phase === "deneme" && S.pk >= NPRAC) { save(); show("s-ready"); return; }
     save();
     if (S.k >= S.pairs.length) { show("s-body"); return; }
     show("s-pairs"); render();
   };
+  $("b-main").onclick = () => { S.phase = "test"; save(); show("s-pairs"); render(); };
 
   let tShown = 0, busy = false, pendingWhy = null;
   function render(){
-    const [a, b] = S.pairs[S.k];
+    const prac = S.phase === "deneme";
+    const [a, b] = prac ? S.practice[S.pk] : S.pairs[S.k];
+    $("practiceTag").hidden = !prac;
     $("iL").src = "img/" + a + ".jpg";
     $("iR").src = "img/" + b + ".jpg";
     $("pL").classList.remove("chosen"); $("pR").classList.remove("chosen");
-    $("count").textContent = (S.k + 1) + " / " + S.pairs.length;
-    $("prog").style.width = (100 * S.k / S.pairs.length) + "%";
+    $("count").textContent = prac ? ("Deneme " + (S.pk + 1) + " / " + NPRAC) : ((S.k + 1) + " / " + S.pairs.length);
+    $("prog").style.width = prac ? "0%" : (100 * S.k / S.pairs.length) + "%";
     $("why").hidden = true; $("pair").style.pointerEvents = ""; $("hint").hidden = false;
     tShown = performance.now(); busy = false;
   }
   function choose(side){
     if (busy || !$("s-pairs").classList.contains("on") || !$("why").hidden) return;
     busy = true;
+    (side === "L" ? $("pL") : $("pR")).classList.add("chosen");
+    if (S.phase === "deneme") {
+      S.pk++; save();
+      if (S.pk >= NPRAC) { setTimeout(() => show("s-ready"), 140); }
+      else setTimeout(render, 140);
+      return;
+    }
+    if (!S.imgpx) { const r = $("iL").getBoundingClientRect(); S.imgpx = Math.round(r.width) + "x" + Math.round(r.height); S.vp = innerWidth + "x" + innerHeight; }
     const [a, b] = S.pairs[S.k];
     const ans = { sira: S.k + 1, sol: a, sag: b, secilen: side === "L" ? a : b, ms: Math.round(performance.now() - tShown), neden: "" };
     (side === "L" ? $("pL") : $("pR")).classList.add("chosen");
@@ -248,6 +286,14 @@
   $("boyYok").onchange = () => { $("boy").disabled = $("boyYok").checked; if ($("boyYok").checked) $("boy").value = ""; };
   $("elYok").onchange = () => { $("el").disabled = $("elYok").checked; if ($("elYok").checked) $("el").value = ""; };
 
+  // Açık uçlu sorular, mevcut tablo yapısını bozmamak için "karsilastirmalar" sayfasına
+  // sira = -1 / -2 olan satırlar olarak yazılır.
+  function acik(){
+    const out = [], t = $("sAnlam").value.trim(), b = document.querySelector('input[name="bakis"]:checked');
+    if (t) out.push({ sira: -1, sol: "soru", sag: "sigmak_anlami", secilen: "", ms: 0, neden: t });
+    if (b) out.push({ sira: -2, sol: "soru", sag: "bakis", secilen: b.value, ms: 0, neden: "" });
+    return out;
+  }
   function payload(){
     const num = (v) => { v = String(v).replace(",", "."); const n = parseFloat(v); return isFinite(n) ? n : null; };
     return {
@@ -257,8 +303,8 @@
       boy: $("boyYok").checked ? null : num($("boy").value),
       el: $("elYok").checked ? null : num($("el").value),
       sure: Math.round((Date.now() - S.t0) / 1000),
-      cihaz: window.matchMedia("(max-width:720px)").matches ? "telefon" : "bilgisayar",
-      cevaplar: S.answers
+      cihaz: (window.matchMedia("(max-width:720px)").matches ? "telefon" : "bilgisayar") + " | görsel " + (S.imgpx || "?") + " px | pencere " + (S.vp || "?"),
+      cevaplar: S.answers.concat(acik())
     };
   }
   function toCSV(p){

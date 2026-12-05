@@ -153,7 +153,8 @@
     const P = rows(j.katilimcilar).map(r => ({ id: String(r.katilimci), grup: r.grup, cinsiyet: r.cinsiyet,
       boy: r.boy_cm === "" ? null : Number(r.boy_cm), el: r.el_cm === "" ? null : Number(r.el_cm), sure: Number(r.sure_sn) || null }));
     const C = rows(j.karsilastirmalar).map(r => ({ id: String(r.katilimci), sira: Number(r.sira), sol: r.sol, sag: r.sag, secilen: r.secilen, ms: Number(r.sure_ms), neden: r.neden || "" }));
-    return { P, C, demo: false };
+    const Q = C.filter(c => c.sira <= 0);
+    return { P, C: C.filter(c => c.sira > 0), Q, demo: false };
   }
   function demoData(){
     // SAHTE veri: yalnızca grafiklerin görünümü için
@@ -175,7 +176,10 @@
         C.push({ id, sira: ++k, sol: ITEMS[i], sag: ITEMS[j], secilen: rnd() < pr ? ITEMS[i] : ITEMS[j], ms, neden: (whyK.has(k) && rnd() < 0.5 ? whys[Math.floor(rnd() * whys.length)] : "") });
       }
     }
-    return { P, C, demo: true };
+    const BK = ["oturan", "ayakta", "oturan", "disaridan", "oturan", "emin-degil"];
+    const AN = ["Rahat hareket edebilmek", "Eşyanın beni rahatsız etmemesi", "Bedenimle uyumlu olması", "Kendimi sıkışmış hissetmemek"];
+    const Q = P.flatMap((p, i) => [{ id: p.id, sira: -2, sol: "soru", sag: "bakis", secilen: BK[i % BK.length], neden: "" }].concat(i % 3 === 0 ? [{ id: p.id, sira: -1, sol: "soru", sag: "sigmak_anlami", secilen: "", neden: AN[i % AN.length] }] : []));
+    return { P, C, Q, demo: true };
   }
 
   // ---------- grafikler ----------
@@ -281,6 +285,13 @@
     const rtK = Object.keys(rtBy), rtX = rtK.map(k => { const [a, b] = k.split("|"); return Math.abs(grp[IDX[a]] - grp[IDX[b]]); }), rtY = rtK.map(k => median(rtBy[k]) / 1000);
     const rtR = rtK.length >= 3 ? spearman(rtX, rtY) : null;
 
+    const QQ = (D.Q || []).filter(q => keep(q.id));
+    const BKL = { oturan: "Masaya oturmuş", ayakta: "Ayakta duran", disaridan: "Dışarıdan bakan", "emin-degil": "Emin değil" };
+    const bk = {}; QQ.filter(q => q.sag === "bakis").forEach(q => bk[q.secilen] = (bk[q.secilen] || 0) + 1);
+    const bkN = Object.values(bk).reduce((a, b) => a + b, 0);
+    const bakisHTML = bkN ? `<table style="max-width:420px"><tbody>${Object.keys(BKL).map(k => `<tr><td>${esc(BKL[k])}</td><td>${bk[k] || 0}</td><td>${fmt(100 * (bk[k] || 0) / bkN, 0)}%</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Henüz cevap yok.</p>`;
+    const anlamHTML = QQ.filter(q => q.sag === "sigmak_anlami" && q.neden).map(q => `<p>“${esc(q.neden)}”</p>`).join("");
+
     out.innerHTML = `
       <div class="demo-banner">ÖRNEK (SAHTE) VERİ — bu grafikler yalnızca görünümü göstermek için üretildi, gerçek cevap değil.</div>
       <div class="tiles">
@@ -323,6 +334,17 @@
         <h2>Ölçekler birbirine bağlı mı?</h2>
         <p class="note">Kişilerin büyüğe toleransları ölçekler arasında ne kadar birlikte değişiyor (Spearman r, n = ${T.length}).</p>
         <table style="max-width:420px"><thead><tr><th>Ölçek çifti</th><th>r</th></tr></thead><tbody>${pairs}</tbody></table>
+      </div>
+
+      <div class="card">
+        <h2>Bakış açısı</h2>
+        <p class="note">“Görüntülere bakarken kendini nerede hissettin?” sorusunun cevapları. Yöntem, katılımcının sahnenin içinden, oturan biri olarak baktığını varsayıyor.</p>
+        ${bakisHTML}
+      </div>
+
+      <div class="card">
+        <h2>“Sığmak” ne anlama geldi?</h2>
+        ${anlamHTML || `<p class="empty">Henüz cevap yok.</p>`}
       </div>
 
       <div class="card">
