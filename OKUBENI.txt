@@ -1,7 +1,7 @@
 SIĞMA TESTİ — KURULUM
 
-Katılımcı linki : https://yrnnnn7777777.github.io/<depo-adı>/
-Sonuç sayfası   : https://yrnnnn7777777.github.io/<depo-adı>/sonuclar.html
+Katılımcı linki : https://mekan-olcek-calismasi.netlify.app/
+Sonuç sayfası   : https://mekan-olcek-calismasi.netlify.app/sonuclar.html
 
 Google Sheet bağlantısı (bir kez):
 1. Google Drive'da yeni bir Google E-Tablo aç (adı örn. "Sığma testi cevapları").
