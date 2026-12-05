@@ -1,0 +1,40 @@
+SIĞMA ODASI — AR DENEY SAYFASI
+
+İçindekiler
+- index.html          : telefonda açılan deney sayfası
+- ar.png              : AR bağlantısının küçük görseli
+- usdz/masa_01..14    : 14 ölçekte standart çalışma masası (80x60x75 cm, ×0,4 – ×3,0), metre birimli
+- usdz/kalibrasyon    : 1 m x 1 m zemin karesi (zemin tanıma ve ölçek kontrolü)
+- make_tables.py      : dosyaları yeniden üretmek için betik (pip install usd-core)
+
+Ölçekler (adım: ölçek / masa yüksekliği)
+01 ×0,4 30cm | 02 ×0,5 38cm | 03 ×0,6 45cm | 04 ×0,7 52cm | 05 ×0,8 60cm
+06 ×0,9 68cm | 07 ×1,0 75cm (başlangıç) | 08 ×1,15 86cm | 09 ×1,3 98cm
+10 ×1,5 112cm | 11 ×1,8 135cm | 12 ×2,2 165cm | 13 ×2,6 195cm | 14 ×3,0 225cm
+
+Akış: kalibrasyon karesi → her konumda büyütme turu (×1→×3) ve küçültme turu (×1→×0,4).
+Her adımda "Bu masayla şu an ne yapardın?" seçenekleri; cevap değişince açık uçlu soru.
+
+Yayınlama (ücretsiz, Windows'tan)
+1. github.com'da yeni bir depo aç (Public), bu klasörün içindekileri yükle.
+2. Settings > Pages > Branch: main > Save.
+3. Birkaç dakika sonra https://KULLANICIADI.github.io/DEPOADI/ adresini iPhone'da Safari ile aç.
+
+Önce kendinle dene: "Başla", sonra görsele dokun; masa odada belirmeli.
+Kayıt: oturum sonunda "Kaydı indir (CSV)" ya da "panoya kopyala".
+
+--- İŞARETLİ AR DENEYİ (ana sürüm) ---
+Adres: https://yrnnnn7777777.github.io/<depo-adı>/ar.html
+Hazırlık:
+1. isaret/sigma-isaret-seti-5-sayfa.pdf dosyasını %100 ("Gerçek boyut") yazdır; siyah kareler 18 cm.
+2. 1. sayfadaki şemaya göre yerleştir: MERKEZ ortada; ÖN, ARKA, SAĞ, SOL merkezden 1 m uzakta.
+   Beş kâğıdın başlık kenarı aynı yöne (ARKA'ya) baksın. Köşelerinden bantla.
+Oturum:
+3. Sayfayı iPhone Safari'de aç, formu doldur, "Kamerayı aç ve başla", kamera iznine "İzin ver".
+4. Masa her adımda sabit ölçekte görünür; ölçek değiştirilemez. Kâğıtlardan biri ekranda kaldıkça masa yerinde durur.
+5. "Gizle" ile soru panelini indirip masaya serbestçe bakılabilir; "Soruyu göster" ile geri gelinir.
+6. Sonda "Kaydı paylaş" ile CSV gönderilir.
+Araştırmacı ayarları (formda): işaret boyutu, işaret uzaklığı, kamera açısı, ters çevirme.
+Kütüphaneler: js-aruco2 (MIT) ve three.js (MIT), lib/ klasöründe. Baskı seti: make_markers.py
+
+(index.html: önceki iPhone Quick Look sürümü, yedek olarak duruyor.)

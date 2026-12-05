@@ -3,222 +3,355 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sığma Odası — AR deney sayfası</title>
+<title>Sığmak — karşılaştırma testi</title>
 <style>
-:root{--bg:#F6F5F2;--ink:#1B1B1F;--mute:#5F5C55;--line:#E2DED6;--acc:#C24E22}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
-main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
-h1{font-size:22px;margin:4px 0 2px;letter-spacing:-.01em}
-h2{font-size:19px;margin:0 0 6px}
-.sub{color:var(--mute);font-size:14px;margin:0 0 18px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px}
-label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
-input[type=text],input[type=number]{width:100%;min-height:46px;border:1px solid #D3CEC4;border-radius:10px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
-.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:16px;font-weight:600;margin-top:10px;cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-button.dark{background:var(--ink);color:#fff}
-.pill{display:inline-block;font-size:13px;padding:4px 10px;border-radius:999px;background:#EFECE6;margin:0 6px 6px 0}
-.pill.on{background:var(--ink);color:#fff}
-.big{font-size:20px;font-weight:600;margin:6px 0 2px}
-.ar{display:block;border-radius:14px;overflow:hidden;border:2px solid var(--ink);margin-top:12px}
-.ar img{display:block;width:100%;height:auto}
-.note{font-size:13px;color:var(--mute)}
-.err{color:#B3261E;font-size:14px;min-height:20px;margin-top:6px}
-.q{font-size:17px;font-weight:600;margin:14px 0 8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{width:auto;min-height:44px;margin:0;padding:0 14px;border-radius:999px;border:1px solid #CFC9BE;font-weight:500;font-size:15px}
-.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.tips{margin:8px 0 0;padding-left:20px;font-size:15px}
-.tips li{margin:4px 0}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
-.hidden{display:none}
-.check{display:flex;gap:10px;align-items:center;color:var(--ink);margin:8px 0}
-.check input{width:22px;height:22px}
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --ink:#1d1b18; --ink2:#6b665d; --line:#e2ddd2;
+    --accent:#2f5d50; --accent-ink:#ffffff; --focus:#257de0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+  .ui{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+  h1{font-weight:500;font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+  h2{font-weight:500;font-size:24px;margin:0 0 12px}
+  p{margin:0 0 14px;max-width:62ch}
+  .muted{color:var(--ink2)}
+  .screen{display:none}
+  .screen.on{display:block}
+  .narrow{max-width:640px}
+  button{font:inherit;cursor:pointer}
+  .btn{font:500 15px/1 ui-sans-serif,system-ui,sans-serif;padding:14px 22px;border-radius:10px;border:0;
+       background:var(--accent);color:var(--accent-ink)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn:focus-visible,.pick:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  ul.plain{padding-left:18px;margin:0 0 18px}
+  ul.plain li{margin:4px 0}
+
+  /* karşılaştırma */
+  .top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+  .bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+  .count{font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);min-width:64px;text-align:right}
+  .q{font-size:clamp(20px,2.4vw,26px);margin:0 0 16px;text-align:center}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .pick{position:relative;padding:0;border:2px solid transparent;border-radius:14px;background:var(--card);
+        overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform .08s,border-color .15s}
+  .pick img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+  .pick .key{position:absolute;left:10px;bottom:10px;font:12px ui-sans-serif,system-ui,sans-serif;
+        background:rgba(255,255,255,.85);color:var(--ink2);padding:3px 8px;border-radius:6px}
+  .pick:hover{border-color:var(--accent)}
+  .pick:active{transform:scale(.99)}
+  .pick.chosen{border-color:var(--accent)}
+  .practice{text-align:center;font:600 13px ui-sans-serif,system-ui,sans-serif;color:#8a5a00;background:#fff4dc;border-radius:8px;padding:6px 10px;max-width:360px;margin:0 auto 10px}
+  .hint{text-align:center;font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin-top:14px}
+  @media (max-width:720px){ .pair{grid-template-columns:1fr} .pick .key{display:none} }
+
+  /* neden */
+  .why{max-width:640px;margin:18px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  textarea{width:100%;min-height:84px;font:16px/1.4 inherit;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+  .row{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+
+  /* son sorular */
+  fieldset.f-set{border:0;padding:0;margin:0}
+  fieldset.f-set legend{padding:0}
+  label.f,legend.f{display:block;font:500 14px ui-sans-serif,system-ui,sans-serif;margin:18px 0 6px}
+  input[type=number],input[type=text],select{font:16px ui-sans-serif,system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:230px;background:#fff}
+  .check{display:flex;gap:8px;align-items:center;font:14px ui-sans-serif,system-ui,sans-serif;margin-top:8px;color:var(--ink2)}
+  .hand{display:flex;gap:20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:6px}
+  .hand svg{flex:none}
+  .hand p{font:14px/1.45 ui-sans-serif,system-ui,sans-serif;margin:0;color:var(--ink2)}
+  .err{color:#b3261e;font:14px ui-sans-serif,system-ui,sans-serif;min-height:20px;margin-top:8px}
+  .status{font:14px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin-top:12px}
 </style>
 </head>
 <body>
 <main>
 
-<section id="s-intro">
-<h1>Sığma Odası</h1>
-<p class="sub">Bir masanın ölçeği değiştikçe ne olduğunu birlikte arıyoruz.</p>
-<div class="card">
-<label for="kod">Katılımcı kodu</label>
-<input id="kod" type="text" placeholder="K-01" autocomplete="off">
-<div class="row">
-<div><label for="boy">Boy (cm)</label><input id="boy" type="number" inputmode="numeric"></div>
-<div><label for="diz">Diz arkası (cm)</label><input id="diz" type="number" inputmode="numeric"></div>
-<div><label for="dirsek">Dirsek (cm)</label><input id="dirsek" type="number" inputmode="numeric"></div>
-</div>
-<label>Bu oturumdaki konumlar</label>
-<label class="check"><input type="checkbox" id="p-ayakta" checked>Ayakta</label>
-<label class="check"><input type="checkbox" id="p-sandalye" checked>Sandalyede</label>
-<label class="check"><input type="checkbox" id="p-yerde" checked>Yerde</label>
-<label class="check" style="margin-top:14px;align-items:flex-start"><input id="onam" type="checkbox">Onam formunu okudum, ses ve video kaydına izin veriyorum.</label>
-<div class="err" id="err-intro"></div>
-<button class="primary" onclick="startSession()">Başla</button>
-</div>
-<p class="note">Bu bölümü araştırmacı doldurur.</p>
-</section>
+  <!-- 1. Giriş -->
+  <section class="screen on narrow" id="s-intro">
+    <h1>Hangisi sana daha çok sığıyor?</h1>
+    <p>Bu kısa test, bir dönem ödevi için mekân, mobilya ve eşyanın bedene “sığma” deneyimini araştırıyor.</p>
+    <p>Ekranda her seferinde iki görüntü göreceksin. Kendini o görüntünün içinde, kameranın durduğu yerde düşün ve sana <em>daha çok sığan</em> hangisiyse onu seç. Doğru ya da yanlış cevap yok; uzun düşünme, ilk hissine güven.</p>
+    <ul class="plain ui muted" style="font-size:15px">
+      <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
+      <li>Önce 3 deneme karşılaştırması, ardından 45 karşılaştırma; toplam yaklaşık 5–6 dakika.</li>
+      <li>Görüntüler büyük ekranda daha iyi görünür; mümkünse bilgisayardan katıl.</li>
+      <li>Arada birkaç kez neden o görüntüyü seçtiğin sorulacak; cevaplamak isteğe bağlı.</li>
+      <li>Ad, e-posta gibi kimlik bilgisi istenmiyor. Cevaplar yalnızca bu çalışmada kullanılacak.</li>
+    </ul>
+    <button class="btn" id="b-start">Başla</button>
+    <p class="status" id="resume-note" hidden></p>
+  </section>
 
-<section id="s-brief" class="hidden">
-<div class="card">
-<h2>Başlamadan önce</h2>
-<p>Burada doğru bir cevap yok. Ne bildiğini değil, <b>ne gördüğünü ve hissettiğini</b> söyle.</p>
-<p>Masa adım adım değişecek. Her adımda telefondan masaya bak, etrafında dolaş, istersen yanına otur ya da eğil. Sonra bu sayfaya dön ve masayla şu an ne yapacağını seç.</p>
-<button class="primary" onclick="show('s-calib')">Anladım</button>
-</div>
-</section>
+  <!-- 2. Karşılaştırmalar -->
+  <section class="screen" id="s-pairs">
+    <div class="top ui"><div class="bar"><i id="prog"></i></div><span class="count" id="count">1 / 45</span></div>
+    <p class="practice ui" id="practiceTag" hidden>Deneme turu: bu seçimler kaydedilmiyor</p>
+    <p class="q">Hangisi sana daha çok sığıyor?</p>
+    <div class="pair" id="pair">
+      <button class="pick" id="pL" aria-label="Soldaki görüntü"><img id="iL" alt=""><span class="key">← sol ok</span></button>
+      <button class="pick" id="pR" aria-label="Sağdaki görüntü"><img id="iR" alt=""><span class="key">sağ ok →</span></button>
+    </div>
+    <p class="hint" id="hint">Görüntüye dokun ya da klavyede ← / → tuşlarını kullan.</p>
+    <div class="why" id="why" hidden>
+      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Bunu neden seçtin?</strong> <span class="muted">(isteğe bağlı)</span></p>
+      <textarea id="whyText" placeholder="Aklına ilk gelen…"></textarea>
+      <div class="row"><button class="btn ghost" id="b-skip">Geç</button><button class="btn" id="b-why">Devam</button></div>
+    </div>
+  </section>
 
-<section id="s-calib" class="hidden">
-<div class="card">
-<h2>Önce zemini tanıtalım</h2>
-<ul class="tips">
-<li>Telefonu yere doğru tut ve birkaç saniye yavaşça gezdir.</li>
-<li>Mat, desenli bir zemin ve iyi ışık en iyisi. Parlak, tek renk zeminde telefon zorlanır.</li>
-<li>Kareyi yerdeki bantlı noktaya koy. Yerleştirdikten sonra ona dokunma.</li>
-</ul>
-<a class="ar" rel="ar" href="usdz/kalibrasyon.usdz#allowsContentScaling=0"><img src="ar.png" alt="Kalibrasyon karesini AR'da aç"></a>
-<p class="err hidden" id="calib-warn">Bu cihaz AR görüntüleyiciyi desteklemiyor. Deney iPhone ya da iPad'de Safari ile yapılır.</p>
-<p class="note" style="margin-top:8px">Kare zemine oturdu mu, kaymıyor mu? Kenarı mezurayla ölçülürse 1 metre olmalı.</p>
-<button class="primary" onclick="rec('kalibrasyon','tamam');nextPosture()">Kare zemine oturdu, devam</button>
-</div>
-</section>
+  <!-- 2b. Deneme bitti -->
+  <section class="screen narrow" id="s-ready">
+    <h2>Deneme turu bitti.</h2>
+    <p>Şimdi asıl test başlıyor: 45 karşılaştırma. Yine kendini görüntünün içinde, kameranın durduğu yerde düşün ve ilk hissine güven.</p>
+    <button class="btn" id="b-main">Teste başla</button>
+  </section>
 
-<section id="s-posture" class="hidden">
-<div class="card">
-<p class="note" id="post-count"></p>
-<div class="big" id="post-name"></div>
-<p id="post-desc"></p>
-<p class="note">Masayı her seferinde bantlı noktaya bir kez yerleştir, sonra ona dokunma.</p>
-<button class="primary" onclick="beginTour(0)">Hazırım</button>
-</div>
-</section>
+  <!-- 3. Son sorular -->
+  <section class="screen narrow" id="s-body">
+    <h2>Son birkaç soru</h2>
+    <p class="muted ui" style="font-size:15px">Bu soruları bilerek sona bıraktık; karşılaştırmaları bedenini ölçmeden yapmanı istedik.</p>
 
-<section id="s-step" class="hidden">
-<div class="card">
-<div><span class="pill on" id="pill-post"></span><span class="pill" id="pill-dir"></span><span class="pill" id="pill-n"></span></div>
-<a class="ar" id="ar-link" rel="ar" href="#"><img src="ar.png" alt="Masayı AR'da aç"></a>
-<p class="note" id="ar-hint" style="margin-top:8px">Görsele dokun, masa odada belirsin. Bakınca sol üstten kapatıp buraya dön.</p>
-<p class="err hidden" id="ar-warn">Bu cihaz AR görüntüleyiciyi desteklemiyor. Bu adım iPhone ya da iPad'de Safari ile çalışır; burada görsele dokunmak yalnızca dosyayı indirir.</p>
-<p class="q">Bu masayla şu an ne yapardın?</p>
-<div class="chips" id="chips"></div>
-<input id="baska" type="text" placeholder="Başka bir şey" style="margin-top:10px" oninput="$('err-step').textContent=''">
-<div class="err" id="err-step"></div>
-<button class="primary" onclick="nextStep()">Sonraki adım</button>
-</div>
-</section>
+    <label class="f" for="sAnlam">Bu testte “sığmak” senin için ne anlama geldi? <span class="muted">(isteğe bağlı)</span></label>
+    <textarea id="sAnlam" placeholder="Kendi kelimelerinle…"></textarea>
 
-<section id="s-ask" class="hidden">
-<div class="card">
-<p class="note" id="ask-change"></p>
-<p class="q">Şu an ne fark ettin? Bedeninde ne oldu?</p>
-<p class="note">Yüksek sesle anlat, araştırmacı kaydediyor. İstersen birkaç kelime de yaz.</p>
-<input id="not" type="text" placeholder="Birkaç kelime">
-<button class="primary" onclick="saveAsk()">Devam</button>
-</div>
-</section>
+    <fieldset class="f-set">
+      <legend class="f">Görüntülere bakarken kendini nerede hissettin? <span class="muted">(isteğe bağlı)</span></legend>
+      <label class="check"><input type="radio" name="bakis" value="oturan"> Masaya oturmuş biri olarak</label>
+      <label class="check"><input type="radio" name="bakis" value="ayakta"> Ayakta duran biri olarak</label>
+      <label class="check"><input type="radio" name="bakis" value="disaridan"> Sahneye dışarıdan bakan biri olarak</label>
+      <label class="check"><input type="radio" name="bakis" value="emin-degil"> Emin değilim</label>
+    </fieldset>
 
-<section id="s-done" class="hidden">
-<h1>Teşekkürler</h1>
-<p class="sub">Değişimlerin aşağıda. Sence bu seni anlatıyor mu?</p>
-<div class="card"><table id="sum"></table></div>
-<button class="primary" onclick="shareCSV()">Kaydı paylaş (AirDrop, Mail, WhatsApp…)</button>
-<button class="dark" onclick="downloadCSV()">Kaydı indir (CSV)</button>
-<button onclick="copyCSV()">Kaydı panoya kopyala</button>
-<button onclick="if(confirm('Yeni katılımcıya geçilsin mi?'))location.reload()">Yeni katılımcı</button>
-<p class="note" id="copied"></p>
-</section>
+    <label class="f" for="grup">Yaşın</label>
+    <select id="grup">
+      <option value="">Seç…</option>
+      <option value="18-24">18–24</option>
+      <option value="25-34">25–34</option>
+      <option value="35-44">35–44</option>
+      <option value="45-54">45–54</option>
+      <option value="55+">55 ve üzeri</option>
+    </select>
 
+    <label class="f" for="cinsiyet">Cinsiyet <span class="muted">(isteğe bağlı)</span></label>
+    <select id="cinsiyet">
+      <option value="">Belirtmek istemiyorum</option>
+      <option value="kadin">Kadın</option>
+      <option value="erkek">Erkek</option>
+      <option value="diger">Diğer</option>
+    </select>
+
+    <label class="f" for="boy">Boyun (cm)</label>
+    <input type="number" id="boy" min="100" max="230" inputmode="numeric" placeholder="örn. 168">
+    <label class="check"><input type="checkbox" id="boyYok"> Bilmiyorum</label>
+
+    <label class="f" for="el">El uzunluğun (cm)</label>
+    <div class="hand">
+      <svg width="96" height="150" viewBox="0 0 96 150" role="img" aria-label="El uzunluğu: bilek çizgisinden orta parmak ucuna">
+        <g fill="#efe7da" stroke="#8a8174" stroke-width="1.5">
+          <rect x="22" y="70" width="52" height="60" rx="14"/>
+          <rect x="24" y="30" width="11" height="48" rx="5.5"/>
+          <rect x="37" y="14" width="11" height="62" rx="5.5"/>
+          <rect x="50" y="20" width="11" height="58" rx="5.5"/>
+          <rect x="63" y="34" width="10" height="44" rx="5"/>
+          <rect x="4" y="82" width="11" height="34" rx="5.5" transform="rotate(-28 10 99)"/>
+        </g>
+        <line x1="14" y1="130" x2="82" y2="130" stroke="#2f5d50" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="88" y1="14" x2="88" y2="130" stroke="#2f5d50" stroke-width="2"/>
+        <path d="M84 20 L88 13 L92 20 M84 124 L88 131 L92 124" fill="none" stroke="#2f5d50" stroke-width="2"/>
+        <circle cx="42.5" cy="14" r="3" fill="#2f5d50"/>
+      </svg>
+      <p>Elini düz bir yüzeye, parmakların bitişik olacak şekilde koy. <strong>Bilekteki ilk çizgiden orta parmağının ucuna</strong> kadar cetvel ya da şerit metreyle ölç. Ölçemiyorsan tahmin yazma, aşağıdaki kutuyu işaretle.</p>
+    </div>
+    <input type="text" id="el" inputmode="decimal" autocomplete="off" placeholder="örn. 18,5" style="margin-top:10px">
+    <label class="check"><input type="checkbox" id="elYok"> Ölçemiyorum</label>
+
+    <div class="err" id="err"></div>
+    <button class="btn" id="b-send" style="margin-top:8px">Gönder</button>
+    <p class="status" id="sendStatus"></p>
+  </section>
+
+  <!-- 4. Teşekkür -->
+  <section class="screen narrow" id="s-done">
+    <h1>Teşekkürler.</h1>
+    <p id="doneText">Cevapların kaydedildi. Bu pencereyi kapatabilirsin.</p>
+    <button class="btn ghost" id="b-dl" hidden>Cevaplarımı dosya olarak indir</button>
+  </section>
 </main>
+
+<script src="config.js"></script>
 <script>
-{
-const SCALES=[0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.15,1.3,1.5,1.8,2.2,2.6,3.0];
-const BASE=6;
-const POSTURES={ayakta:['Ayakta','Masaya ayakta bak.'],sandalye:['Sandalyede','Yanındaki sandalyeye otur ve masaya oradan bak.'],yerde:['Yerde','Yere otur ve masaya oradan bak.']};
-const TOURS=[{key:'buyutme',label:'Büyüyor',dir:+1},{key:'kucultme',label:'Küçülüyor',dir:-1}];
-const CHIPS=['Başında oturup çalışırım','Önünde ayakta çalışırım','Altına girerim','Üstüne otururum','Üstüne çıkarım','Ayağımı uzatırım','Etrafından dolaşırım','Odaya sığmıyor','Hiçbir şey yapamam'];
-const S={kod:'',boy:'',diz:'',dirsek:'',order:[],pi:-1,ti:0,step:BASE,prev:null,sel:[],log:[]};
-const $=id=>document.getElementById(id);
-const arOK=(()=>{try{return document.createElement('a').relList.supports('ar');}catch(e){return false;}})();
-function show(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(id).classList.remove('hidden');window.scrollTo(0,0);if(id==='s-calib')$('calib-warn').classList.toggle('hidden',arOK);}
-function seeded(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%10000)/10000;};}
-function persist(){try{localStorage.setItem('sigma_'+S.kod,JSON.stringify(S));}catch(e){}}
-function rec(olay,extra){
- const inStep=S.pi>=0&&S.pi<S.order.length;
- S.log.push(Object.assign({kod:S.kod,boy:S.boy,diz:S.diz,dirsek:S.dirsek,konum:inStep?S.order[S.pi]:'',tur:inStep?TOURS[S.ti].key:'',adim:inStep?S.step+1:'',olcek:inStep?SCALES[S.step]:'',olay,secimler:'',baska:'',degisim:'',onceki:'',not:'',zaman:new Date().toISOString()},typeof extra==='object'?extra:{bilgi:extra||''}));
- persist();
-}
-function startSession(){
- const kod=$('kod').value.trim();
- const chosen=Object.keys(POSTURES).filter(k=>$('p-'+k).checked);
- if(!kod){$('err-intro').textContent='Katılımcı kodunu gir';return;}
- if(!chosen.length){$('err-intro').textContent='En az bir konum seç';return;}
- if(!$('onam').checked){$('err-intro').textContent='Onam kutusu işaretlenmeli';return;}
- S.kod=kod;S.boy=$('boy').value;S.diz=$('diz').value;S.dirsek=$('dirsek').value;
- const r=seeded(kod);S.order=chosen.map(k=>[k,r()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
- rec('baslangic');show('s-brief');
-}
-function nextPosture(){
- S.pi++;
- if(S.pi>=S.order.length){finish();return;}
- const [n,d]=POSTURES[S.order[S.pi]];
- $('post-count').textContent='Konum '+(S.pi+1)+' / '+S.order.length;$('post-name').textContent=n;$('post-desc').textContent=d;
- show('s-posture');
-}
-function beginTour(ti){S.ti=ti;S.step=BASE;S.prev=null;renderStep();}
-function renderStep(){
- const t=TOURS[S.ti];
- $('pill-post').textContent=POSTURES[S.order[S.pi]][0];$('pill-dir').textContent=t.label;
- const total=t.dir>0?SCALES.length-BASE:BASE+1, done=Math.abs(S.step-BASE)+1;
- $('pill-n').textContent='Adım '+done+' / '+total;
- $('ar-link').href='usdz/masa_'+String(S.step+1).padStart(2,'0')+'.usdz#allowsContentScaling=0';
- $('ar-warn').classList.toggle('hidden',arOK);$('ar-hint').classList.toggle('hidden',!arOK);
- S.sel=[];$('baska').value='';$('err-step').textContent='';
- $('chips').innerHTML='';
- CHIPS.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=c;b.onclick=()=>{const i=S.sel.indexOf(c);if(i<0)S.sel.push(c);else S.sel.splice(i,1);b.classList.toggle('on',i<0);$('err-step').textContent='';};$('chips').appendChild(b);});
- show('s-step');
-}
-function key(sel,extra){return sel.slice().sort().join('|')+(extra?'|+'+extra.toLowerCase():'');}
-function nextStep(){
- const extra=$('baska').value.trim();
- if(!S.sel.length&&!extra){$('err-step').textContent='En az birini seç ya da yaz';return;}
- const k=key(S.sel,extra);
- const changed=S.prev!==null&&k!==S.prev.k;
- rec('adim',{secimler:S.sel.join('|'),baska:extra,degisim:S.prev===null?'':(changed?'1':'0'),onceki:S.prev?S.prev.label:''});
- const label=S.sel.concat(extra?[extra]:[]).join(', ');
- if(changed){$('ask-change').textContent='Önce: '+S.prev.label+'  →  Şimdi: '+label;$('not').value='';S.prev={k,label};show('s-ask');return;}
- S.prev={k,label};advance();
-}
-function saveAsk(){rec('degisim_notu',{not:$('not').value.trim()});advance();}
-function advance(){
- const t=TOURS[S.ti],nx=S.step+t.dir;
- if(nx>=0&&nx<SCALES.length){S.step=nx;renderStep();return;}
- if(S.ti===0){beginTour(1);return;}
- nextPosture();
-}
-function finish(){
- rec('bitis');
- const rows=S.log.filter(r=>r.olay==='adim'&&r.degisim==='1');
- const name=k=>POSTURES[k]?POSTURES[k][0]:k;
- $('sum').innerHTML='<tr><th>Konum</th><th>Ölçek</th><th>Değişim</th></tr>'+(rows.length?rows.map(r=>'<tr><td>'+name(r.konum)+'</td><td>×'+String(r.olcek).replace('.',',')+'</td><td></td></tr>').join(''):'<tr><td colspan="3">Değişim işaretlenmedi</td></tr>');
- const cells=$('sum').querySelectorAll('tr td:nth-child(3)');
- rows.forEach((r,i)=>{if(cells[i])cells[i].textContent=r.onceki+' → '+[r.secimler.replace(/\|/g,', '),r.baska].filter(Boolean).join(', ');});
- show('s-done');
-}
-function csv(){const k=['kod','boy','diz','dirsek','konum','tur','adim','olcek','olay','secimler','baska','degisim','onceki','not','bilgi','zaman'];return k.join(',')+'\n'+S.log.map(r=>k.map(x=>'"'+String(r[x]??'').replace(/"/g,'""')+'"').join(',')).join('\n');}
-function downloadCSV(){const b=new Blob(['﻿'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sigma_'+S.kod+'.csv';a.click();}
-function shareCSV(){
- const f=new File(['﻿'+csv()],'sigma_'+S.kod+'.csv',{type:'text/csv'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Sığma kaydı '+S.kod}).catch(e=>{if(e.name!=='AbortError')$('copied').textContent='Paylaşılamadı, indirmeyi ya da kopyalamayı dene';});}
- else{$('copied').textContent='Bu tarayıcı dosya paylaşımını desteklemiyor, indirmeyi ya da kopyalamayı dene';}
-}
-function copyCSV(){navigator.clipboard.writeText(csv()).then(()=>{$('copied').textContent='Panoya kopyalandı';},()=>{$('copied').textContent='Kopyalanamadı, indirmeyi dene';});}
-Object.assign(window,{show,rec,startSession,nextPosture,beginTour,nextStep,saveAsk,downloadCSV,shareCSV,copyCSV,S});
-}
+(function(){
+  const OL = window.SIGMA_OLCEKLER, DZ = window.SIGMA_DUZEYLER;
+  const ITEMS = [];
+  OL.forEach(o => DZ.forEach(d => { const it = window.SIGMA_ITEM(o.id, d.n); if (!ITEMS.includes(it)) ITEMS.push(it); }));
+  const KEY = "sigma-test-v3";
+  const NPRAC = 3;
+  const NWHY = 8;
+
+  const $ = id => document.getElementById(id);
+  const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0,0); };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rid = () => Math.random().toString(36).slice(2, 8);
+
+  // Görselleri önceden yükle
+  ITEMS.forEach(it => { const im = new Image(); im.src = "img/" + it + ".jpg"; });
+
+  function newState(){
+    const pairs = [];
+    for (let i = 0; i < ITEMS.length; i++) for (let j = i + 1; j < ITEMS.length; j++)
+      pairs.push(Math.random() < .5 ? [ITEMS[i], ITEMS[j]] : [ITEMS[j], ITEMS[i]]);
+    shuffle(pairs);
+    const why = shuffle([...Array(pairs.length).keys()]).slice(0, NWHY);
+    const practice = shuffle(pairs.slice()).slice(0, NPRAC).map(p => p.slice().reverse());
+    return { id: rid(), t0: Date.now(), pairs, why, k: 0, answers: [], sent: false, phase: "deneme", practice, pk: 0 };
+  }
+  let S = null;
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ return null; } }
+
+  const prev = load();
+  if (prev && !prev.sent && prev.k > 0 && prev.k < prev.pairs.length) {
+    $("resume-note").hidden = false;
+    $("resume-note").textContent = "Yarım kalan bir testin var (" + prev.k + " / " + prev.pairs.length + "). Başla'ya basınca kaldığın yerden devam edeceksin.";
+    $("b-start").textContent = "Devam et";
+  }
+
+  $("b-start").onclick = () => {
+    const p = load();
+    S = (p && !p.sent && p.k < p.pairs.length) ? p : newState();
+    if (!S.phase) S.phase = "test";
+    if (S.phase === "deneme" && S.pk >= NPRAC) { save(); show("s-ready"); return; }
+    save();
+    if (S.k >= S.pairs.length) { show("s-body"); return; }
+    show("s-pairs"); render();
+  };
+  $("b-main").onclick = () => { S.phase = "test"; save(); show("s-pairs"); render(); };
+
+  let tShown = 0, busy = false, pendingWhy = null;
+  function render(){
+    const prac = S.phase === "deneme";
+    const [a, b] = prac ? S.practice[S.pk] : S.pairs[S.k];
+    $("practiceTag").hidden = !prac;
+    $("iL").src = "img/" + a + ".jpg";
+    $("iR").src = "img/" + b + ".jpg";
+    $("pL").classList.remove("chosen"); $("pR").classList.remove("chosen");
+    $("count").textContent = prac ? ("Deneme " + (S.pk + 1) + " / " + NPRAC) : ((S.k + 1) + " / " + S.pairs.length);
+    $("prog").style.width = prac ? "0%" : (100 * S.k / S.pairs.length) + "%";
+    $("why").hidden = true; $("pair").style.pointerEvents = ""; $("hint").hidden = false;
+    tShown = performance.now(); busy = false;
+  }
+  function choose(side){
+    if (busy || !$("s-pairs").classList.contains("on") || !$("why").hidden) return;
+    busy = true;
+    (side === "L" ? $("pL") : $("pR")).classList.add("chosen");
+    if (S.phase === "deneme") {
+      S.pk++; save();
+      if (S.pk >= NPRAC) { setTimeout(() => show("s-ready"), 140); }
+      else setTimeout(render, 140);
+      return;
+    }
+    if (!S.imgpx) { const r = $("iL").getBoundingClientRect(); S.imgpx = Math.round(r.width) + "x" + Math.round(r.height); S.vp = innerWidth + "x" + innerHeight; }
+    const [a, b] = S.pairs[S.k];
+    const ans = { sira: S.k + 1, sol: a, sag: b, secilen: side === "L" ? a : b, ms: Math.round(performance.now() - tShown), neden: "" };
+    (side === "L" ? $("pL") : $("pR")).classList.add("chosen");
+    S.answers.push(ans);
+    if (S.why.includes(S.k)) {
+      pendingWhy = ans;
+      $("pair").style.pointerEvents = "none"; $("hint").hidden = true;
+      $("whyText").value = ""; $("why").hidden = false; $("whyText").focus();
+      save();
+    } else {
+      next();
+    }
+  }
+  function next(){
+    S.k++; save();
+    if (S.k >= S.pairs.length) { $("prog").style.width = "100%"; show("s-body"); return; }
+    setTimeout(render, 140);
+  }
+  $("pL").onclick = () => choose("L");
+  $("pR").onclick = () => choose("R");
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); choose("L"); }
+    if (e.key === "ArrowRight") { e.preventDefault(); choose("R"); }
+  });
+  $("b-why").onclick = () => { pendingWhy.neden = $("whyText").value.trim(); pendingWhy = null; next(); };
+  $("b-skip").onclick = () => { pendingWhy = null; next(); };
+
+  $("boyYok").onchange = () => { $("boy").disabled = $("boyYok").checked; if ($("boyYok").checked) $("boy").value = ""; };
+  $("elYok").onchange = () => { $("el").disabled = $("elYok").checked; if ($("elYok").checked) $("el").value = ""; };
+
+  // Açık uçlu sorular, mevcut tablo yapısını bozmamak için "karsilastirmalar" sayfasına
+  // sira = -1 / -2 olan satırlar olarak yazılır.
+  function acik(){
+    const out = [], t = $("sAnlam").value.trim(), b = document.querySelector('input[name="bakis"]:checked');
+    if (t) out.push({ sira: -1, sol: "soru", sag: "sigmak_anlami", secilen: "", ms: 0, neden: t });
+    if (b) out.push({ sira: -2, sol: "soru", sag: "bakis", secilen: b.value, ms: 0, neden: "" });
+    return out;
+  }
+  function payload(){
+    const num = (v) => { v = String(v).replace(",", "."); const n = parseFloat(v); return isFinite(n) ? n : null; };
+    return {
+      id: S.id,
+      grup: $("grup").value,
+      cinsiyet: $("cinsiyet").value,
+      boy: $("boyYok").checked ? null : num($("boy").value),
+      el: $("elYok").checked ? null : num($("el").value),
+      sure: Math.round((Date.now() - S.t0) / 1000),
+      cihaz: (window.matchMedia("(max-width:720px)").matches ? "telefon" : "bilgisayar") + " | görsel " + (S.imgpx || "?") + " px | pencere " + (S.vp || "?"),
+      cevaplar: S.answers.concat(acik())
+    };
+  }
+  function toCSV(p){
+    const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const head = ["katilimci","yas_araligi","cinsiyet","boy_cm","el_cm","sira","sol","sag","secilen","sure_ms","neden"];
+    const lines = [head.join(",")];
+    p.cevaplar.forEach(a => lines.push([p.id,p.grup,p.cinsiyet,p.boy,p.el,a.sira,a.sol,a.sag,a.secilen,a.ms,a.neden].map(q).join(",")));
+    return "﻿" + lines.join("\n");
+  }
+  function offerDownload(p){
+    $("b-dl").hidden = false;
+    $("b-dl").onclick = () => {
+      const blob = new Blob([toCSV(p)], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = "sigma-cevaplar-" + p.id + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+    };
+  }
+
+  $("b-send").onclick = async () => {
+    $("err").textContent = "";
+    const boyOk = $("boyYok").checked || (num => num >= 100 && num <= 230)(parseFloat($("boy").value));
+    const elV = parseFloat(String($("el").value).replace(",", "."));
+    const elOk = $("elYok").checked || (elV >= 10 && elV <= 26);
+    if (!$("grup").value) { $("err").textContent = "Lütfen yaş aralığını seç."; return; }
+    if (!boyOk) { $("err").textContent = "Boyunu santimetre olarak yaz (100–230) ya da “Bilmiyorum”u işaretle."; return; }
+    if (!elOk) { $("err").textContent = "El uzunluğunu santimetre olarak yaz (10–26) ya da “Ölçemiyorum”u işaretle."; return; }
+    const p = payload();
+    $("b-send").disabled = true; $("sendStatus").textContent = "Gönderiliyor…";
+    const ep = window.SIGMA_ENDPOINT;
+    let ok = false;
+    if (ep) {
+      try {
+        // text/plain: tarayıcının ön kontrol isteği (CORS) yapmaması için
+        await fetch(ep, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p) });
+        ok = true;
+      } catch (e) { ok = false; }
+    }
+    S.sent = ok; S.final = p; save();
+    show("s-done");
+    if (!ok) {
+      $("doneText").textContent = ep
+        ? "Cevapların gönderilemedi (bağlantı sorunu olabilir). Lütfen aşağıdaki düğmeyle dosyayı indirip araştırmacıya ilet."
+        : "Bu test şu an deneme modunda; cevaplar bir yere kaydedilmiyor. İstersen dosya olarak indirebilirsin.";
+      offerDownload(p);
+    }
+  };
+})();
 </script>
 </body>
 </html>

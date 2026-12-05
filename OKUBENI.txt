@@ -1,40 +1,25 @@
-SIĞMA ODASI — AR DENEY SAYFASI
+SIĞMA TESTİ — KURULUM
 
-İçindekiler
-- index.html          : telefonda açılan deney sayfası
-- ar.png              : AR bağlantısının küçük görseli
-- usdz/masa_01..14    : 14 ölçekte standart çalışma masası (80x60x75 cm, ×0,4 – ×3,0), metre birimli
-- usdz/kalibrasyon    : 1 m x 1 m zemin karesi (zemin tanıma ve ölçek kontrolü)
-- make_tables.py      : dosyaları yeniden üretmek için betik (pip install usd-core)
+Katılımcı linki : https://yrnnnn7777777.github.io/<depo-adı>/
+Sonuç sayfası   : https://yrnnnn7777777.github.io/<depo-adı>/sonuclar.html
 
-Ölçekler (adım: ölçek / masa yüksekliği)
-01 ×0,4 30cm | 02 ×0,5 38cm | 03 ×0,6 45cm | 04 ×0,7 52cm | 05 ×0,8 60cm
-06 ×0,9 68cm | 07 ×1,0 75cm (başlangıç) | 08 ×1,15 86cm | 09 ×1,3 98cm
-10 ×1,5 112cm | 11 ×1,8 135cm | 12 ×2,2 165cm | 13 ×2,6 195cm | 14 ×3,0 225cm
+Google Sheet bağlantısı (bir kez):
+1. Google Drive'da yeni bir Google E-Tablo aç (adı örn. "Sığma testi cevapları").
+2. Uzantılar → Apps Script.
+3. Açılan editördeki her şeyi sil, apps-script.gs dosyasının içeriğini yapıştır, kaydet.
+4. Dağıt → Yeni dağıtım → çark simgesinden "Web uygulaması" seç.
+   Çalıştıran: Ben   |   Erişimi olanlar: Herkes   → Dağıt.
+5. Google izin isterse hesabını seç → Gelişmiş → (güvenli değil) sayfasına git → İzin ver.
+6. Verilen "…/exec" ile biten adresi kopyala ve config.js içindeki SIGMA_ENDPOINT'e yaz.
 
-Akış: kalibrasyon karesi → her konumda büyütme turu (×1→×3) ve küçültme turu (×1→×0,4).
-Her adımda "Bu masayla şu an ne yapardın?" seçenekleri; cevap değişince açık uçlu soru.
+Cevaplar iki sayfaya düşer: "katilimcilar" (kişi başına bir satır) ve
+"karsilastirmalar" (her seçim bir satır, "neden" cevapları dahil).
 
-Yayınlama (ücretsiz, Windows'tan)
-1. github.com'da yeni bir depo aç (Public), bu klasörün içindekileri yükle.
-2. Settings > Pages > Branch: main > Save.
-3. Birkaç dakika sonra https://KULLANICIADI.github.io/DEPOADI/ adresini iPhone'da Safari ile aç.
+Görseller (tek sahne: oda + masa + fincan, 10 görsel, 45 karşılaştırma):
+img/ortak.jpg = her şey uygun ölçekte (üç ölçeğin "uygun" düzeyi).
+mekan_1/3/4 = yalnızca oda, mobilya_1/3/4 = yalnızca masa, obje_1/3/4 = yalnızca fincan
+ölçek değiştiriyor. 1 = çok küçük (×0,5), 3 = büyük (×1,5), 4 = çok büyük (×2).
+Değiştirmek için aynı adlarla (jpg, 4:3) yenisini koy.
 
-Önce kendinle dene: "Başla", sonra görsele dokun; masa odada belirmeli.
-Kayıt: oturum sonunda "Kaydı indir (CSV)" ya da "panoya kopyala".
-
---- İŞARETLİ AR DENEYİ (ana sürüm) ---
-Adres: https://yrnnnn7777777.github.io/sigma-odasi/ar.html
-Hazırlık:
-1. isaret/sigma-isaret-seti-5-sayfa.pdf dosyasını %100 ("Gerçek boyut") yazdır; siyah kareler 18 cm.
-2. 1. sayfadaki şemaya göre yerleştir: MERKEZ ortada; ÖN, ARKA, SAĞ, SOL merkezden 1 m uzakta.
-   Beş kâğıdın başlık kenarı aynı yöne (ARKA'ya) baksın. Köşelerinden bantla.
-Oturum:
-3. Sayfayı iPhone Safari'de aç, formu doldur, "Kamerayı aç ve başla", kamera iznine "İzin ver".
-4. Masa her adımda sabit ölçekte görünür; ölçek değiştirilemez. Kâğıtlardan biri ekranda kaldıkça masa yerinde durur.
-5. "Gizle" ile soru panelini indirip masaya serbestçe bakılabilir; "Soruyu göster" ile geri gelinir.
-6. Sonda "Kaydı paylaş" ile CSV gönderilir.
-Araştırmacı ayarları (formda): işaret boyutu, işaret uzaklığı, kamera açısı, ters çevirme.
-Kütüphaneler: js-aruco2 (MIT) ve three.js (MIT), lib/ klasöründe. Baskı seti: make_markers.py
-
-(index.html: önceki iPhone Quick Look sürümü, yedek olarak duruyor.)
+Not: Sonuç sayfası adresini bilen biri anonim cevapları görebilir;
+kimlik bilgisi toplanmadığı için bu bilinçli olarak böyle bırakıldı.
