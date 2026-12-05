@@ -150,7 +150,7 @@
       const t = 0.035 * (boy - 170) + 0.35 * gauss(), tObj = 0.25 * (el - 18.4) + 0.35 * gauss();
       const true_ = ITEMS.map(it => { const [o, n] = it.split("_"); const lv = +n; let v = base[o][lv - 1] + 0.3 * gauss();
         const tt = o === "obje" ? tObj : t; if (lv >= 3) v += tt; if (lv === 1) v -= tt * 0.5; return v; });
-      P.push({ id, grup: ["ic-mimarlik", "endustriyel", "tasarim-disi"][p % 3], cinsiyet: "", boy, el: p === 4 ? null : el, sure: 380 + Math.round(90 * rnd()) });
+      P.push({ id, grup: ["18-24", "25-34", "35-44"][p % 3], cinsiyet: "", boy, el: p === 4 ? null : el, sure: 380 + Math.round(90 * rnd()) });
       let k = 0; const whyK = new Set(); while (whyK.size < 9) whyK.add(1 + Math.floor(rnd() * 66));
       for (let i = 0; i < ITEMS.length; i++) for (let j = i + 1; j < ITEMS.length; j++) {
         const pr = 1 / (1 + Math.exp(-(true_[i] - true_[j])));
@@ -291,7 +291,7 @@
   $("b-csv").onclick = () => {
     if (!DATA) return; const Pm = Object.fromEntries(DATA.P.map(p => [p.id, p]));
     const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-    const lines = [["katilimci","grup","cinsiyet","boy_cm","el_cm","sira","sol","sag","secilen","sure_ms","neden"].join(",")];
+    const lines = [["katilimci","yas_araligi","cinsiyet","boy_cm","el_cm","sira","sol","sag","secilen","sure_ms","neden"].join(",")];
     DATA.C.forEach(c => { const p = Pm[c.id] || {}; lines.push([c.id,p.grup,p.cinsiyet,p.boy,p.el,c.sira,c.sol,c.sag,c.secilen,c.ms,c.neden].map(q).join(",")); });
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
     a.download = DATA.demo ? "sigma-ORNEK-veri.csv" : "sigma-karsilastirmalar.csv"; document.body.appendChild(a); a.click(); a.remove();

@@ -4,6 +4,7 @@
 
 const SHEET_P = 'katilimcilar';
 const SHEET_C = 'karsilastirmalar';
+// Not: 'grup' sütunu katılımcının yaş aralığını tutar.
 
 function sheet_(name, header) {
   const ss = SpreadsheetApp.getActive();

@@ -73,6 +73,7 @@
     <p>Bu kısa test, bir dönem ödevi için mekân, mobilya ve eşyanın bedene “sığma” deneyimini araştırıyor.</p>
     <p>Ekranda her seferinde iki görüntü göreceksin. Kendini o görüntünün içinde, kameranın durduğu yerde düşün ve sana <em>daha çok sığan</em> hangisiyse onu seç. Doğru ya da yanlış cevap yok; uzun düşünme, ilk hissine güven.</p>
     <ul class="plain ui muted" style="font-size:15px">
+      <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
       <li>66 karşılaştırma, yaklaşık 6–8 dakika.</li>
       <li>Arada birkaç kez neden o görüntüyü seçtiğin sorulacak; cevaplamak isteğe bağlı.</li>
       <li>Ad, e-posta gibi kimlik bilgisi istenmiyor. Cevaplar yalnızca bu çalışmada kullanılacak.</li>
@@ -102,14 +103,14 @@
     <h2>Son birkaç soru</h2>
     <p class="muted ui" style="font-size:15px">Bu soruları bilerek sona bıraktık; karşılaştırmaları bedenini ölçmeden yapmanı istedik.</p>
 
-    <label class="f" for="grup">Hangi alandasın?</label>
+    <label class="f" for="grup">Yaşın</label>
     <select id="grup">
       <option value="">Seç…</option>
-      <option value="ic-mimarlik">İç mimarlık</option>
-      <option value="endustriyel">Endüstriyel tasarım</option>
-      <option value="mimarlik">Mimarlık</option>
-      <option value="diger-tasarim">Diğer tasarım alanı</option>
-      <option value="tasarim-disi">Tasarım dışı</option>
+      <option value="18-24">18–24</option>
+      <option value="25-34">25–34</option>
+      <option value="35-44">35–44</option>
+      <option value="45-54">45–54</option>
+      <option value="55+">55 ve üzeri</option>
     </select>
 
     <label class="f" for="cinsiyet">Cinsiyet <span class="muted">(isteğe bağlı)</span></label>
@@ -262,7 +263,7 @@
   }
   function toCSV(p){
     const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-    const head = ["katilimci","grup","cinsiyet","boy_cm","el_cm","sira","sol","sag","secilen","sure_ms","neden"];
+    const head = ["katilimci","yas_araligi","cinsiyet","boy_cm","el_cm","sira","sol","sag","secilen","sure_ms","neden"];
     const lines = [head.join(",")];
     p.cevaplar.forEach(a => lines.push([p.id,p.grup,p.cinsiyet,p.boy,p.el,a.sira,a.sol,a.sag,a.secilen,a.ms,a.neden].map(q).join(",")));
     return "﻿" + lines.join("\n");
@@ -281,7 +282,7 @@
     const boyOk = $("boyYok").checked || (num => num >= 100 && num <= 230)(parseFloat($("boy").value));
     const elV = parseFloat(String($("el").value).replace(",", "."));
     const elOk = $("elYok").checked || (elV >= 10 && elV <= 26);
-    if (!$("grup").value) { $("err").textContent = "Lütfen alanını seç."; return; }
+    if (!$("grup").value) { $("err").textContent = "Lütfen yaş aralığını seç."; return; }
     if (!boyOk) { $("err").textContent = "Boyunu santimetre olarak yaz (100–230) ya da “Bilmiyorum”u işaretle."; return; }
     if (!elOk) { $("err").textContent = "El uzunluğunu santimetre olarak yaz (10–26) ya da “Ölçemiyorum”u işaretle."; return; }
     const p = payload();
