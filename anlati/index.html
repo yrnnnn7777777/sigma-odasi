@@ -69,8 +69,8 @@
 <!-- 2. yerleşme -->
 <section class="screen narrow" id="s-settle">
   <h2>Önce bir an</h2>
-  <p>Görüntüler bir odada, bir masaya oturmuş birinin gözünden. Her görüntüye birkaç saniye bak, sonra o sahneyi bir arkadaşına anlatır gibi yaz.</p>
-  <p class="muted">Ne gördüğünü ve orada olsaydın ne yapacağını anlatman yeterli. Uzun yazman gerekmiyor, birkaç cümle yeter.</p>
+  <p>Görüntüler bir odada, bir masaya oturmuş birinin gözünden. Her görüntüye birkaç saniye bak, sonra iki kısa soruya ilk aklına geleni yaz.</p>
+  <p class="muted">Uzun yazman gerekmiyor; bir iki kelime de yeter.</p>
   <button class="btn" id="b-go">Görüntülere geç</button>
 </section>
 
@@ -80,9 +80,11 @@
   <div class="stage">
     <img id="img" alt="Bir odanın içinden görüntü: zemin, duvarlar ve bir masa">
     <div>
-      <p class="ask">Bu sahneyi kendi kelimelerinle anlat. Burada olsaydın ne yapardın?</p>
-      <textarea id="txt" aria-label="Sahneyi anlat"></textarea>
-      <p class="help" id="help">Birkaç cümle yazınca devam edebilirsin.</p>
+      <p class="ask">Burada kendini nerede, nasıl hissediyorsun?</p>
+      <textarea id="txt" aria-label="Burada kendini nerede, nasıl hissediyorsun?"></textarea>
+      <p class="ask" style="margin-top:18px">Burada ne yapardın?</p>
+      <textarea id="txt2" aria-label="Burada ne yapardın?" style="min-height:64px"></textarea>
+      <p class="help" id="help">Bir iki kelime de yeter.</p>
       <button class="btn" id="b-next" disabled>Devam</button>
     </div>
   </div>
@@ -131,7 +133,7 @@
 <section class="screen narrow" id="s-thanks">
   <h2>Teşekkürler</h2>
   <p id="thanks-msg">Cevapların kaydedildi. Katıldığın için çok teşekkür ederim.</p>
-  <p class="muted">Bu çalışma, mobilyanın bedene göre nasıl algılandığını anlamaya yönelik bir dönem ödevinin parçası. Görüntülerde masanın ölçeği değişiyordu; bunu sana baştan söylemememin nedeni, onu kendin fark edip etmediğini görmekti.</p>
+  <p class="muted">Bu çalışma, mobilyanın bedene göre nasıl algılandığını anlamaya yönelik bir dönem ödevinin parçası. Görüntülerde masanın ya da bütün odanın ölçeği değişiyordu; bunu sana baştan söylemememin nedeni, kendin fark edip etmediğini görmekti.</p>
   <button class="btn" id="b-dl" hidden>Cevaplarımı dosya olarak indir</button>
 </section>
 
@@ -161,15 +163,16 @@
   function tell() {
     const n = S.order[S.i];
     $("img").src = "img/" + n + ".jpg";
-    $("txt").value = ""; $("b-next").disabled = true;
+    $("txt").value = ""; $("txt2").value = ""; $("b-next").disabled = true;
     $("count").textContent = (S.i + 1) + " / " + S.order.length;
     $("bar").style.width = (100 * S.i / S.order.length) + "%";
     S.tShow = Date.now(); setTimeout(() => $("txt").focus(), 50);
   }
-  $("txt").oninput = () => { $("b-next").disabled = words($("txt").value) < 15; };
+  const okTell = () => { $("b-next").disabled = words($("txt").value) < 3 || words($("txt2").value) < 3; };
+  $("txt").oninput = okTell; $("txt2").oninput = okTell;
   $("b-next").onclick = () => {
     const n = S.order[S.i];
-    S.tells[n] = { sira: S.i + 1, text: $("txt").value.trim(), ms: Date.now() - S.tShow };
+    S.tells[n] = { sira: S.i + 1, his: $("txt").value.trim(), yap: $("txt2").value.trim(), ms: Date.now() - S.tShow };
     S.i++;
     if (S.i < S.order.length) tell(); else { buildRead(); show("s-read"); }
   };
@@ -178,15 +181,15 @@
     SERIES.forEach((ser, k) => {
       const box = $("ser-" + k);
       box.innerHTML = `<h2>${k === 0 ? "Birinci" : "İkinci"} dizi</h2><div class="row"></div>
-        <p class="q2">Bu dizide masa hangi görüntüde senin için masa olmaktan çıkıp başka bir şeye dönüştü?</p>
-        <div class="chips"><button class="chip" aria-pressed="false" data-none>Hiçbirinde dönüşmedi</button></div>
-        <p class="q2">Neye dönüştü, ya da neden dönüşmedi?</p>
+        <p class="q2">Bu dizide masa senin için bir noktada başka bir şeye benzemeye başladı mı? Başladıysa hangi görüntüde?</p>
+        <div class="chips"><button class="chip" aria-pressed="false" data-none>Hiçbirinde</button></div>
+        <p class="q2">Neye benzedi? Benzemediyse neden?</p>
         <textarea aria-label="${k === 0 ? "Birinci" : "İkinci"} dizi için açıklama"></textarea>`;
       const row = box.querySelector(".row");
       ser.forEach(n => {
         const b = document.createElement("button"); b.className = "thumb"; b.setAttribute("aria-pressed", "false"); b.dataset.n = n;
         b.innerHTML = `<img src="img/${n}.jpg" alt="Dizideki görüntü"><span class="t"></span>`;
-        b.querySelector(".t").textContent = (S.tells[n] || {}).text || "";
+        const tl = S.tells[n] || {}; b.querySelector(".t").textContent = [tl.his, tl.yap].filter(Boolean).join(" · ");
         row.appendChild(b);
       });
       const pick = el => { box.querySelectorAll("[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", x === el ? "true" : "false")); S.reads[k] = Object.assign(S.reads[k] || {}, { secilen: el.dataset.none !== undefined ? "hicbiri" : el.dataset.n }); };
@@ -198,7 +201,7 @@
   $("b-read").onclick = () => {
     for (const k of [0, 1]) {
       const r = S.reads[k] || {};
-      if (!r.secilen) { $("e-read").textContent = (k ? "İkinci" : "Birinci") + " dizide bir görüntü ya da “Hiçbirinde dönüşmedi” seçeneğini seç."; return; }
+      if (!r.secilen) { $("e-read").textContent = (k ? "İkinci" : "Birinci") + " dizide bir görüntü ya da “Hiçbirinde” seçeneğini seç."; return; }
       if (!r.neden || words(r.neden) < 5) { $("e-read").textContent = (k ? "İkinci" : "Birinci") + " dizi için kısaca nedenini yaz."; return; }
     }
     S.readMs = Date.now() - S.tRead; show("s-end");
@@ -210,7 +213,8 @@
 
   function payload() {
     const cev = [];
-    S.order.forEach(n => { const t = S.tells[n]; cev.push({ sira: t.sira, sol: n, sag: "anlat", secilen: "", ms: t.ms, neden: t.text }); });
+    // anlatma satırları: neden = "nerede, nasıl hissediyorsun", secilen = "ne yapardın"
+    S.order.forEach(n => { const t = S.tells[n]; cev.push({ sira: t.sira, sol: n, sag: "anlat", secilen: t.yap, ms: t.ms, neden: t.his }); });
     ["magritte", "gulliver"].forEach((m, k) => cev.push({ sira: 101 + k, sol: "okuma", sag: m, secilen: S.reads[k].secilen, ms: S.readMs, neden: S.reads[k].neden }));
     cev.push({ sira: 110, sol: "bakis", sag: "", secilen: S.ans.bakis || "", ms: 0, neden: "" });
     cev.push({ sira: 111, sol: "uzaklik", sag: "", secilen: S.ans.uzaklik || "", ms: 0, neden: "" });

@@ -20,7 +20,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color("#d9d4cc");
 const RW = 3.6, RD = 4.4, RH = 2.8;          // oda
 const TW = 0.80, TD = 0.60, TH = 0.75;       // masa
 const EYE = 1.20, CAMZ = 1.20;               // göz yüksekliği, kameranın z konumu
-const TZ = CAMZ - 0.25 - TD / 2;             // masa merkezi: ön kenar kameradan 25 cm ileride
+const TZ = CAMZ - 0.80;                      // masa merkezi kameranın 80 cm önünde (ortak sahnede ön kenar 50 cm önde)
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
 function planks() {
@@ -87,8 +87,8 @@ world.add(cup);
 // --- koşullar
 if (MOD === "magritte") {
   // yalnızca masa ölçek değiştirir; fincan gerçek boyunda, masanın üstünde kalır
-  // ön kenar her ölçekte kişinin 25 cm önünde kalır; masa kişiden uzağa doğru büyür
-  table.scale.setScalar(S); table.position.z = CAMZ - 0.25 - TD * S / 2;
+  // masa merkezi her ölçekte aynı yerde kalır, masa merkezi etrafında büyür/küçülür
+  table.scale.setScalar(S);
   cup.position.set(table.position.x + CUP_OFF.x * S, TH * S, table.position.z + CUP_OFF.z * S);
 } else {
   // gulliver: bütün dünya (oda, masa, fincan) kameranın zemindeki noktası etrafında birlikte ölçeklenir
@@ -108,11 +108,9 @@ const sc = sun.shadow.camera; sc.left = -3; sc.right = 3; sc.top = 3; sc.bottom 
 
 // --- kamera: oturan birinin gözü, 60° dikey görüş
 const cam = new THREE.PerspectiveCamera(60, W / H, 0.02, 40);
-cam.position.set(0, EYE, CAMZ);
-// bakış her görselde masanın üst yüzeyinin ortasına yönelir (kişi masaya bakar)
-scene.updateMatrixWorld(true);
-const aim = new THREE.Box3().setFromObject(tabletop).getCenter(new THREE.Vector3());
-cam.lookAt(aim);
+cam.position.set(0, EYE, CAMZ); cam.rotation.order = "YXZ";
+// bakış her görselde aynı: 38° aşağı (baş duruşu sabit, değişen yalnızca ölçek)
+cam.rotation.x = -38 * Math.PI / 180;
 r.render(scene, cam);
 window.__done = true;
 </script>
