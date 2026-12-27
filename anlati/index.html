@@ -28,7 +28,7 @@
   .bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
   .count{font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);min-width:64px;text-align:right}
   .stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
-  .stage img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .stage img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);position:sticky;top:16px}
   .ask{font-size:21px;line-height:1.35;margin:4px 0 12px}
   .help{font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin:8px 0 16px}
   @media (max-width:820px){.stage{grid-template-columns:1fr}}
@@ -43,6 +43,8 @@
   .chip{font:14px ui-sans-serif,system-ui,sans-serif;padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
   .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
   .q2{font:600 15px ui-sans-serif,system-ui,sans-serif;margin:18px 0 4px}
+  .qq{margin:0 0 14px}.qq .q2{margin:0 0 6px}.qq .chips{margin:0}
+  .other{display:block;margin-top:6px;width:100%;font:15px ui-sans-serif,system-ui,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
   .err{color:#a33;font:14px ui-sans-serif,system-ui,sans-serif;min-height:20px}
 </style>
 </head>
@@ -52,7 +54,7 @@
 <!-- 1. giriş -->
 <section class="screen on narrow" id="s-intro">
   <h1>Bir oda, bir masa</h1>
-  <p>Bu kısa çalışmada sana bir odadan on bir görüntü göstereceğim. Her görüntüde ne gördüğünü kendi kelimelerinle anlatmanı isteyeceğim. Doğru ya da yanlış cevap yok; ilk aklına gelen yeter.</p>
+  <p>Bu kısa çalışmada sana bir odadan on bir görüntü göstereceğim. Her görüntüde birkaç kısa soru soracağım. Doğru ya da yanlış cevap yok; ilk aklına gelen yeter.</p>
   <ul class="plain">
     <li>Yaklaşık 10–15 dakika sürer.</li>
     <li>Adın ya da seni tanıtacak bir bilgi istenmez; cevaplar isimsiz kaydedilir.</li>
@@ -69,8 +71,8 @@
 <!-- 2. yerleşme -->
 <section class="screen narrow" id="s-settle">
   <h2>Önce bir an</h2>
-  <p>Görüntüler bir odada, bir masaya oturmuş birinin gözünden. Her görüntüye birkaç saniye bak, sonra iki kısa soruya ilk aklına geleni yaz.</p>
-  <p class="muted">Uzun yazman gerekmiyor; bir iki kelime de yeter.</p>
+  <p>Görüntüler bir odada, bir masaya oturmuş birinin gözünden. Her görüntüye birkaç saniye bak, sonra beş kısa soruyu ilk aklına gelene göre işaretle.</p>
+  <p class="muted">Doğru ya da yanlış cevap yok. Seçeneklerden hiçbiri uymuyorsa “Başka”yı seçip kendi kelimelerinle yazabilirsin.</p>
   <button class="btn" id="b-go">Görüntülere geç</button>
 </section>
 
@@ -79,14 +81,7 @@
   <div class="top"><div class="bar"><i id="bar"></i></div><div class="count" id="count">1 / 11</div></div>
   <div class="stage">
     <img id="img" alt="Bir odanın içinden görüntü: zemin, duvarlar ve bir masa">
-    <div>
-      <p class="ask">Burada kendini nerede, nasıl hissediyorsun?</p>
-      <textarea id="txt" aria-label="Burada kendini nerede, nasıl hissediyorsun?"></textarea>
-      <p class="ask" style="margin-top:18px">Burada ne yapardın?</p>
-      <textarea id="txt2" aria-label="Burada ne yapardın?" style="min-height:64px"></textarea>
-      <p class="help" id="help">Bir iki kelime de yeter.</p>
-      <button class="btn" id="b-next" disabled>Devam</button>
-    </div>
+    <div id="qs"></div>
   </div>
 </section>
 
@@ -160,22 +155,66 @@
   $("b-start").onclick = () => { if (!$("grup").value) { $("e-intro").textContent = "Lütfen yaş aralığını seç."; return; } show("s-settle"); };
   $("b-go").onclick = () => { show("s-tell"); tell(); };
 
+  // her görselde beş soru; seçenek sırası her görselde karışır ("Başka", "Emin değilim", "Hiçbir şey yapamazdım" sonda kalır)
+  const Q = [
+    { k: "d", q: "Bu görüntüde bir şey değişmiş gibi geldi mi? Ne değişti?", o: [["hicbir","Hiçbir şey"],["masa","Masa"],["oda","Oda"],["ben","Ben"]], tail: [["emin","Emin değilim"]] },
+    { k: "k", q: "Bu sahnede kendini nerede buluyorsun?", o: [["basinda","Masanın başında oturuyorum"],["altinda","Masanın altındayım"],["ustunde","Masanın üstündeyim, yukarıdayım"],["uzakta","Masadan uzaktayım"]], tail: [["baska","Başka"]] },
+    { k: "h", q: "Bu masa sana neyi hatırlattı?", o: [["benim","Benim masam"],["cocuk","Bir çocuk masası"],["oyuncak","Bir oyuncak, maket"],["dev","Bir devin masası"],["zemin","Bir zemin, platform"],["cati","Bir çatı, yapı"]], tail: [["baska","Başka"]] },
+    { k: "e", q: "Bu masada ne yapabilirdin? (birden fazla seçebilirsin)", multi: true, o: [["otur","Oturup çalışırdım"],["ayakta","Ayakta kullanırdım"],["altina","Altına girerdim"],["ustune","Üstüne çıkardım"],["elime","Elime alırdım"]], tail: [["hicbiri","Hiçbir şey yapamazdım"]] },
+    { k: "f", q: "Görüntüde ilk neye dikkat ettin?", o: [["masa","Masa"],["fincan","Fincan"],["oda","Oda"],["pencere","Pencere"],["zemin","Zemin"],["konum","Kendi konumum"]], tail: [] }
+  ];
+  const LBL = Object.fromEntries(Q.map(x => [x.k, Object.fromEntries([...x.o, ...x.tail])]));
+  const shuffle = a => { a = [...a]; for (let k = a.length; k; ) { const j = Math.floor(Math.random() * k--); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+  let cur = {};
   function tell() {
     const n = S.order[S.i];
     $("img").src = "img/" + n + ".jpg";
-    $("txt").value = ""; $("txt2").value = ""; $("b-next").disabled = true;
     $("count").textContent = (S.i + 1) + " / " + S.order.length;
     $("bar").style.width = (100 * S.i / S.order.length) + "%";
-    S.tShow = Date.now(); setTimeout(() => $("txt").focus(), 50);
+    cur = { d: null, k: null, h: null, e: [], f: null, other: {} };
+    const box = $("qs"); box.innerHTML = "";
+    Q.forEach(x => {
+      const w = document.createElement("div"); w.className = "qq";
+      w.innerHTML = `<p class="q2">${x.q}</p><div class="chips" role="group" aria-label="${x.q}"></div>`;
+      const ch = w.querySelector(".chips");
+      [...shuffle(x.o), ...x.tail].forEach(([v, l]) => {
+        const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = l; b.dataset.v = v; b.setAttribute("aria-pressed", "false");
+        b.onclick = () => {
+          if (x.multi) {
+            if (v === "hicbiri") cur.e = cur.e.includes("hicbiri") ? [] : ["hicbiri"];
+            else { cur.e = cur.e.filter(z => z !== "hicbiri"); cur.e = cur.e.includes(v) ? cur.e.filter(z => z !== v) : [...cur.e, v]; }
+            ch.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", cur.e.includes(c.dataset.v) ? "true" : "false"));
+          } else {
+            cur[x.k] = v; ch.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b ? "true" : "false"));
+            const inp = w.querySelector(".other"); if (inp) inp.hidden = v !== "baska";
+          }
+          okTell();
+        };
+        ch.appendChild(b);
+      });
+      if (x.tail.some(t => t[0] === "baska")) {
+        const inp = document.createElement("input"); inp.className = "other"; inp.hidden = true; inp.placeholder = "Kendi kelimelerinle yaz"; inp.setAttribute("aria-label", x.q + " (başka)");
+        inp.oninput = () => { cur.other[x.k] = inp.value.trim(); okTell(); }; w.appendChild(inp);
+      }
+      box.appendChild(w);
+    });
+    const ex = document.createElement("div"); ex.className = "qq";
+    ex.innerHTML = `<p class="q2">Eklemek istediğin bir şey var mı? <span class="muted">(isteğe bağlı)</span></p><textarea id="txt" aria-label="Eklemek istediğin bir şey" style="min-height:56px"></textarea>`;
+    box.appendChild(ex);
+    const nb = document.createElement("button"); nb.className = "btn"; nb.id = "b-next"; nb.textContent = "Devam"; nb.disabled = true; nb.onclick = next; box.appendChild(nb);
+    S.tShow = Date.now(); scrollTo(0, 0);
   }
-  const okTell = () => { $("b-next").disabled = words($("txt").value) < 3 || words($("txt2").value) < 3; };
-  $("txt").oninput = okTell; $("txt2").oninput = okTell;
-  $("b-next").onclick = () => {
+  function okTell() {
+    const need = ["d", "k", "h", "f"].every(k => cur[k] && (cur[k] !== "baska" || (cur.other[k] || "").length > 1)) && cur.e.length > 0;
+    $("b-next").disabled = !need;
+  }
+  function next() {
     const n = S.order[S.i];
-    S.tells[n] = { sira: S.i + 1, his: $("txt").value.trim(), yap: $("txt2").value.trim(), ms: Date.now() - S.tShow };
+    const code = ["d", "k", "h", "f"].map(k => k + ":" + cur[k] + (cur[k] === "baska" ? "=" + (cur.other[k] || "").replace(/[|:=]/g, " ") : "")).join("|") + "|e:" + cur.e.join("+");
+    S.tells[n] = { sira: S.i + 1, code, sel: JSON.parse(JSON.stringify(cur)), text: $("txt").value.trim(), ms: Date.now() - S.tShow };
     S.i++;
     if (S.i < S.order.length) tell(); else { buildRead(); show("s-read"); }
-  };
+  }
 
   function buildRead() {
     SERIES.forEach((ser, k) => {
@@ -189,7 +228,9 @@
       ser.forEach(n => {
         const b = document.createElement("button"); b.className = "thumb"; b.setAttribute("aria-pressed", "false"); b.dataset.n = n;
         b.innerHTML = `<img src="img/${n}.jpg" alt="Dizideki görüntü"><span class="t"></span>`;
-        const tl = S.tells[n] || {}; b.querySelector(".t").textContent = [tl.his, tl.yap].filter(Boolean).join(" · ");
+        const tl = S.tells[n] || {}, sl = tl.sel || {};
+        const hat = sl.h === "baska" ? (sl.other || {}).h : (LBL.h[sl.h] || "");
+        b.querySelector(".t").textContent = [hat, tl.text].filter(Boolean).join(" · ");
         row.appendChild(b);
       });
       const pick = el => { box.querySelectorAll("[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", x === el ? "true" : "false")); S.reads[k] = Object.assign(S.reads[k] || {}, { secilen: el.dataset.none !== undefined ? "hicbiri" : el.dataset.n }); };
@@ -213,8 +254,8 @@
 
   function payload() {
     const cev = [];
-    // anlatma satırları: neden = "nerede, nasıl hissediyorsun", secilen = "ne yapardın"
-    S.order.forEach(n => { const t = S.tells[n]; cev.push({ sira: t.sira, sol: n, sag: "anlat", secilen: t.yap, ms: t.ms, neden: t.his }); });
+    // görsel satırları: secilen = "d:..|k:..|h:..|f:..|e:a+b" (d değişen, k konum, h hatırlattığı, f ilk dikkat, e eylemler), neden = isteğe bağlı not
+    S.order.forEach(n => { const t = S.tells[n]; cev.push({ sira: t.sira, sol: n, sag: "secim", secilen: t.code, ms: t.ms, neden: t.text }); });
     ["magritte", "gulliver"].forEach((m, k) => cev.push({ sira: 101 + k, sol: "okuma", sag: m, secilen: S.reads[k].secilen, ms: S.readMs, neden: S.reads[k].neden }));
     cev.push({ sira: 110, sol: "bakis", sag: "", secilen: S.ans.bakis || "", ms: 0, neden: "" });
     cev.push({ sira: 111, sol: "uzaklik", sag: "", secilen: S.ans.uzaklik || "", ms: 0, neden: "" });
