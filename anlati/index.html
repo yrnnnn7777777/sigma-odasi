@@ -45,6 +45,9 @@
   .q2{font:600 15px ui-sans-serif,system-ui,sans-serif;margin:18px 0 4px}
   .qq{margin:0 0 14px}.qq .q2{margin:0 0 6px}.qq .chips{margin:0}
   .other{display:block;margin-top:6px;width:100%;font:15px ui-sans-serif,system-ui,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+  .sz{width:100%;accent-color:#2f5d50}
+  .szl{display:flex;justify-content:space-between;font:12px ui-sans-serif,system-ui,sans-serif;color:var(--ink2)}
+  svg.body{display:block;cursor:crosshair;touch-action:manipulation;background:#fff;border:1px solid var(--line);border-radius:10px}
   .err{color:#a33;font:14px ui-sans-serif,system-ui,sans-serif;min-height:20px}
 </style>
 </head>
@@ -60,6 +63,7 @@
     <li>Adın ya da seni tanıtacak bir bilgi istenmez; cevaplar isimsiz kaydedilir.</li>
     <li>İstediğin an pencereyi kapatarak bırakabilirsin.</li>
     <li>18 yaş ve üzeri katılımcılar içindir.</li>
+    <li>Lütfen testi bir sandalyede otururken yap.</li>
   </ul>
   <p class="warn" id="phone" hidden>Telefondan katılıyorsun gibi görünüyor. Yazması daha kolay olduğu için mümkünse bilgisayardan katılmanı öneririm.</p>
   <p class="ui"><label for="grup">Yaş aralığın</label><br>
@@ -102,10 +106,17 @@
   <h2>Son birkaç soru</h2>
   <p class="q2">Görüntülere bakarken kendini nerede hissettin?</p>
   <div class="chips" data-name="bakis">
-    <button class="chip" aria-pressed="false" data-v="masaya-oturmus">Masaya oturmuş biri</button>
+    <button class="chip" aria-pressed="false" data-v="oturan">Oturan biri</button>
     <button class="chip" aria-pressed="false" data-v="ayakta">Ayakta duran biri</button>
     <button class="chip" aria-pressed="false" data-v="disaridan">Dışarıdan bakan biri</button>
     <button class="chip" aria-pressed="false" data-v="degisti">Görüntüden görüntüye değişti</button>
+  </div>
+  <p class="q2">Testi yaparken nasıldın?</p>
+  <div class="chips" data-name="durus">
+    <button class="chip" aria-pressed="false" data-v="oturuyor">Oturuyordum</button>
+    <button class="chip" aria-pressed="false" data-v="ayakta">Ayaktaydım</button>
+    <button class="chip" aria-pressed="false" data-v="uzanmis">Uzanıyordum</button>
+    <button class="chip" aria-pressed="false" data-v="degisti">Değişti</button>
   </div>
   <p class="q2">Testi hangi cihazda yaptın?</p>
   <div class="chips" data-name="cihaz">
@@ -173,7 +184,7 @@
     $("img").src = "img/" + n + ".jpg";
     $("count").textContent = (S.i + 1) + " / " + S.order.length;
     $("bar").style.width = (100 * S.i / S.order.length) + "%";
-    cur = { d: null, k: null, h: null, e: [], f: null, other: {} };
+    cur = { d: null, b: null, k: null, h: null, e: [], s: null, f: null, other: {} };
     const box = $("qs"); box.innerHTML = "";
     Q.forEach(x => {
       if (x.k === "d" && n === "ortak") { cur.d = "ref"; return; }   // çapa görselde karşılaştırma sorusu yok
@@ -200,20 +211,75 @@
         inp.oninput = () => { cur.other[x.k] = inp.value.trim(); okTell(); }; w.appendChild(inp);
       }
       box.appendChild(w);
+      if (x.k === "d") box.appendChild(sizeBlock());
+      if (x.k === "e") box.appendChild(bodyBlock());
     });
+    if (n === "ortak") box.insertBefore(sizeBlock(), box.firstChild);
     const ex = document.createElement("div"); ex.className = "qq";
     ex.innerHTML = `<p class="q2">Eklemek istediğin bir şey var mı? <span class="muted">(isteğe bağlı)</span></p><textarea id="txt" aria-label="Eklemek istediğin bir şey" style="min-height:56px"></textarea>`;
     box.appendChild(ex);
     const nb = document.createElement("button"); nb.className = "btn"; nb.id = "b-next"; nb.textContent = "Devam"; nb.disabled = true; nb.onclick = next; box.appendChild(nb);
     S.tShow = Date.now(); scrollTo(0, 0);
   }
+  // kendi boyunu hissetme: Barbie deneyinin sorusu
+  function sizeBlock() {
+    const w = document.createElement("div"); w.className = "qq";
+    w.innerHTML = `<p class="q2">Bu odada kendini nasıl hissediyorsun?</p>
+      <input type="range" min="0" max="100" value="50" class="sz" aria-label="Bu odada kendini nasıl hissediyorsun? Sol: küçülmüş gibiyim, orta: olağan boyumdayım, sağ: büyümüş gibiyim">
+      <div class="szl"><span>Küçülmüş gibiyim</span><span>Olağan boyumdayım</span><span>Büyümüş gibiyim</span></div>
+      <p class="help szh">Kaydırıcıyı hiç oynatmasan bile bir kez dokun.</p>`;
+    const inp = w.querySelector("input");
+    const set = () => { cur.b = Number(inp.value); w.querySelector(".szh").textContent = ""; okTell(); };
+    inp.addEventListener("input", set); inp.addEventListener("change", set); inp.addEventListener("pointerdown", () => setTimeout(set, 0));
+    return w;
+  }
+  // bedene göre ölçü: masanın üstü bedende nereye gelir (0 = ayak tabanı, 1 = başın üstü)
+  const MARKS = [[0.04, "ayak bileği"], [0.28, "diz"], [0.52, "kalça"], [0.62, "bel"], [0.72, "göğüs"], [0.82, "omuz"], [1.0, "başın üstü"]];
+  function bodyBlock() {
+    const H = 260, TOP = 50, BOT = 20, FIG = H - TOP - BOT;   // FIG piksel = boy; üstte boyun %25'i kadar pay
+    const w = document.createElement("div"); w.className = "qq";
+    const ticks = MARKS.map(([f, l]) => { const y = TOP + FIG * (1 - f); return `<line x1="96" x2="112" y1="${y}" y2="${y}" stroke="#c9c2b6"/><text x="118" y="${y + 4}" font-size="12" fill="#6b665d" font-family="system-ui,sans-serif">${l}</text>`; }).join("");
+    const y = f => TOP + FIG * (1 - f);
+    w.innerHTML = `<p class="q2">Bu masanın üstü, ayakta dursan bedeninde nereye gelirdi? <span class="muted">(şekle dokun)</span></p>
+      <svg class="body" viewBox="0 0 200 ${H}" width="200" height="${H}" role="img" aria-label="Ayakta duran bir insan silueti; masanın üstünün bedende nereye geleceğini göstermek için şeklin üstüne dokunulur">
+        <rect x="0" y="0" width="200" height="${H}" fill="transparent"/>
+        <line x1="10" x2="190" y1="${y(0)}" y2="${y(0)}" stroke="#b8b0a4" stroke-width="2"/>
+        <g fill="#cfc7bb">
+          <circle cx="55" cy="${y(0.935)}" r="${FIG * 0.062}"/>
+          <rect x="${55 - FIG * 0.025}" y="${y(0.875)}" width="${FIG * 0.05}" height="${FIG * 0.03}"/>
+          <path d="M ${55 - FIG * 0.12} ${y(0.845)} Q 55 ${y(0.865)} ${55 + FIG * 0.12} ${y(0.845)} L ${55 + FIG * 0.10} ${y(0.53)} L ${55 - FIG * 0.10} ${y(0.53)} Z"/>
+          <path d="M ${55 - FIG * 0.12} ${y(0.84)} L ${55 - FIG * 0.17} ${y(0.50)} L ${55 - FIG * 0.13} ${y(0.49)} L ${55 - FIG * 0.09} ${y(0.78)} Z"/>
+          <path d="M ${55 + FIG * 0.12} ${y(0.84)} L ${55 + FIG * 0.17} ${y(0.50)} L ${55 + FIG * 0.13} ${y(0.49)} L ${55 + FIG * 0.09} ${y(0.78)} Z"/>
+          <path d="M ${55 - FIG * 0.10} ${y(0.535)} L ${55 - FIG * 0.075} ${y(0.0)} L ${55 - FIG * 0.02} ${y(0.0)} L 55 ${y(0.47)} L ${55 + FIG * 0.02} ${y(0.0)} L ${55 + FIG * 0.075} ${y(0.0)} L ${55 + FIG * 0.10} ${y(0.535)} Z"/>
+        </g>
+        ${ticks}
+        <line class="mk" x1="10" x2="110" y1="0" y2="0" stroke="#2f5d50" stroke-width="3" visibility="hidden"/>
+        <rect class="mkt" x="12" y="0" width="80" height="8" fill="#2f5d50" opacity=".25" visibility="hidden"/>
+      </svg>
+      <p class="help bdh">Masanın üst yüzeyinin geleceği yere dokun; gerekirse yeniden dokunabilirsin.</p>`;
+    const svg = w.querySelector("svg");
+    svg.addEventListener("click", ev => {
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const yy = pt.matrixTransform(svg.getScreenCTM().inverse()).y;
+      const f = Math.max(0, Math.min(1.25, (TOP + FIG - yy) / FIG));
+      cur.s = Math.round(f * 100) / 100;
+      const ly = TOP + FIG * (1 - cur.s);
+      const mk = svg.querySelector(".mk"), mt = svg.querySelector(".mkt");
+      mk.setAttribute("y1", ly); mk.setAttribute("y2", ly); mk.setAttribute("visibility", "visible");
+      mt.setAttribute("y", ly - 8); mt.setAttribute("visibility", "visible");
+      const near = MARKS.reduce((a, m) => Math.abs(m[0] - cur.s) < Math.abs(a[0] - cur.s) ? m : a);
+      w.querySelector(".bdh").textContent = cur.s > 1.02 ? "Başının üstünde." : "Yaklaşık: " + near[1] + ".";
+      okTell();
+    });
+    return w;
+  }
   function okTell() {
-    const need = ["d", "k", "h", "f"].every(k => cur[k] && (cur[k] !== "baska" || (cur.other[k] || "").length > 1)) && cur.e.length > 0;
+    const need = ["d", "k", "h", "f"].every(k => cur[k] && (cur[k] !== "baska" || (cur.other[k] || "").length > 1)) && cur.e.length > 0 && cur.b !== null && cur.s !== null;
     $("b-next").disabled = !need;
   }
   function next() {
     const n = S.order[S.i];
-    const code = ["d", "k", "h", "f"].map(k => k + ":" + cur[k] + (cur[k] === "baska" ? "=" + (cur.other[k] || "").replace(/[|:=]/g, " ") : "")).join("|") + "|e:" + cur.e.join("+");
+    const code = ["d", "k", "h", "f"].map(k => k + ":" + cur[k] + (cur[k] === "baska" ? "=" + (cur.other[k] || "").replace(/[|:=]/g, " ") : "")).join("|") + "|e:" + cur.e.join("+") + "|b:" + cur.b + "|s:" + cur.s;
     S.tells[n] = { sira: S.i + 1, code, sel: JSON.parse(JSON.stringify(cur)), text: $("txt").value.trim(), ms: Date.now() - S.tShow };
     S.i++;
     if (S.i < S.order.length) tell(); else { buildRead(); show("s-read"); }
@@ -257,18 +323,19 @@
 
   function payload() {
     const cev = [];
-    // görsel satırları: secilen = "d:..|k:..|h:..|f:..|e:a+b" (d değişen, k konum, h hatırlattığı, f ilk dikkat, e eylemler), neden = isteğe bağlı not
+    // görsel satırları: secilen = "d:..|k:..|h:..|f:..|e:a+b|b:0-100|s:0-1.25" (d değişen, k konum, h hatırlattığı, f ilk dikkat, e eylemler, b kendi boyu: 0 küçülmüş/50 olağan/100 büyümüş, s masa üstünün bedende yeri: 0 ayak, 1 baş üstü), neden = isteğe bağlı not
     S.order.forEach(n => { const t = S.tells[n]; cev.push({ sira: t.sira, sol: n, sag: "secim", secilen: t.code, ms: t.ms, neden: t.text }); });
     ["magritte", "gulliver"].forEach((m, k) => cev.push({ sira: 101 + k, sol: "okuma", sag: m, secilen: S.reads[k].secilen, ms: S.readMs, neden: S.reads[k].neden }));
     cev.push({ sira: 110, sol: "bakis", sag: "", secilen: S.ans.bakis || "", ms: 0, neden: "" });
     cev.push({ sira: 111, sol: "uzaklik", sag: "", secilen: S.ans.uzaklik || "", ms: 0, neden: "" });
+    cev.push({ sira: 113, sol: "durus", sag: "", secilen: S.ans.durus || "", ms: 0, neden: "" });
     cev.push({ sira: 112, sol: "not", sag: "", secilen: "", ms: 0, neden: $("not").value.trim() });
     return { id: S.id, grup: $("grup").value, cinsiyet: "", boy: null, el: null,
       sure: Math.round((Date.now() - S.t0) / 1000),
       cihaz: [S.ans.cihaz || "", screen.width + "x" + screen.height, innerWidth + "x" + innerHeight].join("|"), cevaplar: cev };
   }
   $("b-send").onclick = async () => {
-    if (!S.ans.bakis || !S.ans.cihaz || !S.ans.uzaklik) { $("e-end").textContent = "Lütfen ilk üç soruyu cevapla."; return; }
+    if (!S.ans.bakis || !S.ans.durus || !S.ans.cihaz || !S.ans.uzaklik) { $("e-end").textContent = "Lütfen ilk dört soruyu cevapla."; return; }
     const p = payload(); window.__payload = p; $("b-send").disabled = true;
     const ep = window.SIGMA_ENDPOINT;
     if (TEST) { show("s-thanks"); $("thanks-msg").textContent = "Deneme modu: cevaplar gönderilmedi."; return; }
