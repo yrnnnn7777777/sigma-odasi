@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>render</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body>
+<script src="../lib/three.min.js"></script>
+<script>
+// Uyaran üretici: ?mod=magritte|gulliver&s=0.5..2  → 960x720 tek kare
+const q = new URLSearchParams(location.search);
+const MOD = q.get("mod") || "magritte", S = parseFloat(q.get("s") || "1");
+const W = 960, H = 720;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setPixelRatio(1);
+if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+r.outputEncoding = THREE.sRGBEncoding;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color("#d9d4cc");
+
+// --- ölçüler (m)
+const RW = 3.6, RD = 4.4, RH = 2.8;          // oda
+const TW = 0.80, TD = 0.60, TH = 0.75;       // masa
+const EYE = 1.20, CAMZ = 1.20;               // göz yüksekliği, kameranın z konumu
+const TZ = CAMZ - 0.25 - TD / 2;             // masa merkezi: ön kenar kameradan 25 cm ileride
+
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
+function planks() {
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 1024; const g = c.getContext("2d");
+  const cols = ["#d9a066", "#cf9459", "#e0ab72", "#c98b52", "#dba56b", "#c48650"];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const n = 8, pw = 1024 / n;
+  for (let i = 0; i < n; i++) {
+    let y = -rnd() * 400;
+    while (y < 1024) {
+      const L = 260 + rnd() * 380;
+      g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.fillRect(i * pw, y, pw, L);
+      g.strokeStyle = "rgba(90,55,25,.35)"; g.lineWidth = 3; g.strokeRect(i * pw + 1, y, pw - 2, L);
+      y += L;
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+}
+
+const world = new THREE.Group(); scene.add(world);
+// zemin
+const floorTex = planks(); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(RW / 1.6, RD / 1.6);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), mat("#ffffff", { map: floorTex, roughness: 0.7 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; world.add(floor);
+// duvarlar
+const wallM = mat("#b8afa4"), sideM = mat("#c9c1b6");
+function wall(w, h, x, z, ry, m) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, h / 2, z); p.rotation.y = ry; p.receiveShadow = true; world.add(p); }
+wall(RW, RH, 0, -RD / 2, 0, wallM); wall(RW, RH, 0, RD / 2, Math.PI, wallM);
+wall(RD, RH, -RW / 2, 0, Math.PI / 2, sideM); wall(RD, RH, RW / 2, 0, -Math.PI / 2, sideM);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), mat("#ece8e1")); ceil.rotation.x = Math.PI / 2; ceil.position.y = RH; world.add(ceil);
+// süpürgelik
+const skM = mat("#ece6dc");
+[[RW, 0, -RD / 2 + 0.006, 0], [RD, -RW / 2 + 0.006, 0, Math.PI / 2], [RD, RW / 2 - 0.006, 0, Math.PI / 2]].forEach(([w, x, z, ry]) => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.012), skM); b.position.set(x, 0.04, z); b.rotation.y = ry; world.add(b);
+});
+// pencere (arka duvar)
+const winG = new THREE.Group(); world.add(winG);
+const frameM = mat("#d8d2c8"), glassM = new THREE.MeshBasicMaterial({ color: "#eef4fa" });
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), glassM); glass.position.set(-0.35, 1.75, -RD / 2 + 0.01); winG.add(glass);
+[[1.42, 0.07, -0.35, 2.28], [1.42, 0.07, -0.35, 1.22], [0.07, 1.1, -1.03, 1.75], [0.07, 1.1, 0.33, 1.75], [0.05, 1.0, -0.35, 1.75]].forEach(([w, h, x, y]) => {
+  const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), frameM); f.position.set(x, y, -RD / 2 + 0.02); winG.add(f);
+});
+// masa (orijin: masanın zemindeki merkezi)
+const table = new THREE.Group();
+const topM = mat("#e2bd93", { roughness: 0.6 }), legM = mat("#8c6c50");
+const tabletop = new THREE.Mesh(new THREE.BoxGeometry(TW, 0.03, TD), topM); tabletop.position.y = TH - 0.015; tabletop.castShadow = true; tabletop.receiveShadow = true; table.add(tabletop);
+[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.045, TH - 0.03, 0.045), legM);
+  l.position.set(sx * (TW / 2 - 0.04), (TH - 0.03) / 2, sz * (TD / 2 - 0.04)); l.castShadow = true; table.add(l);
+});
+table.position.set(0, 0, TZ); world.add(table);
+// fincan (orijin: tabağın altı)
+const cup = new THREE.Group();
+const ceramic = mat("#f2f0ec", { roughness: 0.35 });
+const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.012, 40), ceramic); saucer.position.y = 0.006; saucer.castShadow = true; saucer.receiveShadow = true; cup.add(saucer);
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.034, 0.085, 40, 1, true), mat("#b9b8b4", { roughness: 0.4, side: THREE.DoubleSide })); body.position.y = 0.012 + 0.0425; body.castShadow = true; cup.add(body);
+const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.034, 40), mat("#b9b8b4")); bottom.rotation.x = -Math.PI / 2; bottom.position.y = 0.013; cup.add(bottom);
+const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.040, 40), mat("#7a5232", { roughness: 0.3 })); coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.012 + 0.072; cup.add(coffee);
+const handle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 12, 24, Math.PI * 1.3), mat("#b9b8b4", { roughness: 0.4 }));
+handle.position.set(0.046, 0.012 + 0.045, 0); handle.rotation.z = -Math.PI * 0.65; handle.castShadow = true; cup.add(handle);
+const CUP_OFF = new THREE.Vector3(0.13, 0, 0.02);   // masa merkezine göre
+world.add(cup);
+
+// --- koşullar
+if (MOD === "magritte") {
+  // yalnızca masa ölçek değiştirir; fincan gerçek boyunda, masanın üstünde kalır
+  // ön kenar her ölçekte kişinin 25 cm önünde kalır; masa kişiden uzağa doğru büyür
+  table.scale.setScalar(S); table.position.z = CAMZ - 0.25 - TD * S / 2;
+  cup.position.set(table.position.x + CUP_OFF.x * S, TH * S, table.position.z + CUP_OFF.z * S);
+} else {
+  // gulliver: bütün dünya (oda, masa, fincan) kameranın zemindeki noktası etrafında birlikte ölçeklenir
+  cup.position.set(table.position.x + CUP_OFF.x, TH, table.position.z + CUP_OFF.z);
+  world.position.set(0, 0, CAMZ); world.children.forEach(o => o.position.z -= CAMZ);
+  world.scale.setScalar(S);
+}
+
+// --- ışık (ışıklar dünyayla birlikte ölçeklenir ki gölgeler tutarlı kalsın)
+const hemi = new THREE.HemisphereLight("#fbf7ef", "#8a7660", 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight("#fff4e2", 0.95);
+const lightRig = new THREE.Group(); world.add(lightRig);
+sun.position.set(-0.8, 2.6, -1.2 - (MOD === "gulliver" ? CAMZ : 0)); sun.target.position.set(0.1, 0, TZ - (MOD === "gulliver" ? CAMZ : 0));
+lightRig.add(sun); lightRig.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const sc = sun.shadow.camera; sc.left = -3; sc.right = 3; sc.top = 3; sc.bottom = -3; sc.near = 0.1; sc.far = 10; sun.shadow.bias = -0.0005;
+
+// --- kamera: oturan birinin gözü, 60° dikey görüş
+const cam = new THREE.PerspectiveCamera(60, W / H, 0.02, 40);
+cam.position.set(0, EYE, CAMZ);
+// bakış her görselde masanın üst yüzeyinin ortasına yönelir (kişi masaya bakar)
+scene.updateMatrixWorld(true);
+const aim = new THREE.Box3().setFromObject(tabletop).getCenter(new THREE.Vector3());
+cam.lookAt(aim);
+r.render(scene, cam);
+window.__done = true;
+</script>
+</body></html>

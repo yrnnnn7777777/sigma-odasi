@@ -149,7 +149,7 @@
 
   // ---------- veri ----------
   function fromSheet(j){
-    const rows = (a) => { if (!a || a.length < 2) return []; const h = a[0]; return a.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))).filter(r => !String(r.katilimci).startsWith("K-")); }; // K- = kavrayış testi
+    const rows = (a) => { if (!a || a.length < 2) return []; const h = a[0]; return a.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))).filter(r => !/^(K|A)-/.test(String(r.katilimci))); }; // K- = kavrayış, A- = anlatı testi
     const P = rows(j.katilimcilar).map(r => ({ id: String(r.katilimci), grup: r.grup, cinsiyet: r.cinsiyet,
       boy: r.boy_cm === "" ? null : Number(r.boy_cm), el: r.el_cm === "" ? null : Number(r.el_cm), sure: Number(r.sure_sn) || null }));
     const C = rows(j.karsilastirmalar).map(r => ({ id: String(r.katilimci), sira: Number(r.sira), sol: r.sol, sag: r.sag, secilen: r.secilen, ms: Number(r.sure_ms), neden: r.neden || "" }));

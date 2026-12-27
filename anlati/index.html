@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bir oda, bir masa</title>
+<style>
+  :root{--bg:#f6f4ef;--card:#fff;--ink:#1d1b18;--ink2:#6b665d;--line:#e2ddd2;--accent:#2f5d50;--focus:#257de0}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+  .ui,button,select,label.opt{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:28px 20px 56px}
+  h1{font-weight:500;font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 14px}
+  h2{font-weight:500;font-size:24px;margin:0 0 12px}
+  p{margin:0 0 14px;max-width:62ch}
+  .muted{color:var(--ink2)}
+  .screen{display:none}.screen.on{display:block}
+  .narrow{max-width:660px}
+  .btn{font:500 15px/1 ui-sans-serif,system-ui,sans-serif;padding:14px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn:focus-visible,textarea:focus-visible,select:focus-visible,.thumb:focus-visible,.chip:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  ul.plain{padding-left:18px;margin:0 0 18px} ul.plain li{margin:4px 0}
+  select{font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  textarea{width:100%;min-height:96px;font:17px/1.45 inherit;font-family:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:#fff}
+  .warn{background:#fff4dc;color:#7a4f00;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 16px;max-width:62ch}
+  .top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+  .bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+  .count{font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);min-width:64px;text-align:right}
+  .stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+  .stage img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .ask{font-size:21px;line-height:1.35;margin:4px 0 12px}
+  .help{font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin:8px 0 16px}
+  @media (max-width:820px){.stage{grid-template-columns:1fr}}
+  .series{margin:0 0 30px}
+  .row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .thumb{padding:0;border:2px solid transparent;border-radius:10px;background:var(--card);cursor:pointer;text-align:left;overflow:hidden;display:flex;flex-direction:column}
+  .thumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+  .thumb .t{font:13px/1.35 ui-sans-serif,system-ui,sans-serif;color:var(--ink2);padding:8px;max-height:120px;overflow:auto}
+  .thumb[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  @media (max-width:820px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+  .chip{font:14px ui-sans-serif,system-ui,sans-serif;padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .q2{font:600 15px ui-sans-serif,system-ui,sans-serif;margin:18px 0 4px}
+  .err{color:#a33;font:14px ui-sans-serif,system-ui,sans-serif;min-height:20px}
+</style>
+</head>
+<body>
+<main>
+
+<!-- 1. giriş -->
+<section class="screen on narrow" id="s-intro">
+  <h1>Bir oda, bir masa</h1>
+  <p>Bu kısa çalışmada sana bir odadan on bir görüntü göstereceğim. Her görüntüde ne gördüğünü kendi kelimelerinle anlatmanı isteyeceğim. Doğru ya da yanlış cevap yok; ilk aklına gelen yeter.</p>
+  <ul class="plain">
+    <li>Yaklaşık 10–15 dakika sürer.</li>
+    <li>Adın ya da seni tanıtacak bir bilgi istenmez; cevaplar isimsiz kaydedilir.</li>
+    <li>İstediğin an pencereyi kapatarak bırakabilirsin.</li>
+    <li>18 yaş ve üzeri katılımcılar içindir.</li>
+  </ul>
+  <p class="warn" id="phone" hidden>Telefondan katılıyorsun gibi görünüyor. Yazması daha kolay olduğu için mümkünse bilgisayardan katılmanı öneririm.</p>
+  <p class="ui"><label for="grup">Yaş aralığın</label><br>
+    <select id="grup"><option value="">Seç</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select></p>
+  <p class="err" id="e-intro"></p>
+  <button class="btn" id="b-start">Başla</button>
+</section>
+
+<!-- 2. yerleşme -->
+<section class="screen narrow" id="s-settle">
+  <h2>Önce bir an</h2>
+  <p>Görüntüler bir odada, bir masaya oturmuş birinin gözünden. Her görüntüye birkaç saniye bak, sonra o sahneyi bir arkadaşına anlatır gibi yaz.</p>
+  <p class="muted">Ne gördüğünü ve orada olsaydın ne yapacağını anlatman yeterli. Uzun yazman gerekmiyor, birkaç cümle yeter.</p>
+  <button class="btn" id="b-go">Görüntülere geç</button>
+</section>
+
+<!-- 3. anlatma -->
+<section class="screen" id="s-tell">
+  <div class="top"><div class="bar"><i id="bar"></i></div><div class="count" id="count">1 / 11</div></div>
+  <div class="stage">
+    <img id="img" alt="Bir odanın içinden görüntü: zemin, duvarlar ve bir masa">
+    <div>
+      <p class="ask">Bu sahneyi kendi kelimelerinle anlat. Burada olsaydın ne yapardın?</p>
+      <textarea id="txt" aria-label="Sahneyi anlat"></textarea>
+      <p class="help" id="help">Birkaç cümle yazınca devam edebilirsin.</p>
+      <button class="btn" id="b-next" disabled>Devam</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4. geri dönüp okuma -->
+<section class="screen" id="s-read">
+  <h2>Şimdi kendi yazdıklarına dönelim</h2>
+  <p>Aşağıda gördüğün görüntüler iki dizi hâlinde, her birinin altında senin yazdıkların var. Her diziye soldan sağa bak.</p>
+  <div class="series" id="ser-0"></div>
+  <div class="series" id="ser-1"></div>
+  <p class="err" id="e-read"></p>
+  <button class="btn" id="b-read">Devam</button>
+</section>
+
+<!-- 5. son sorular -->
+<section class="screen narrow" id="s-end">
+  <h2>Son birkaç soru</h2>
+  <p class="q2">Görüntülere bakarken kendini nerede hissettin?</p>
+  <div class="chips" data-name="bakis">
+    <button class="chip" aria-pressed="false" data-v="masaya-oturmus">Masaya oturmuş biri</button>
+    <button class="chip" aria-pressed="false" data-v="ayakta">Ayakta duran biri</button>
+    <button class="chip" aria-pressed="false" data-v="disaridan">Dışarıdan bakan biri</button>
+    <button class="chip" aria-pressed="false" data-v="degisti">Görüntüden görüntüye değişti</button>
+  </div>
+  <p class="q2">Testi hangi cihazda yaptın?</p>
+  <div class="chips" data-name="cihaz">
+    <button class="chip" aria-pressed="false" data-v="dizustu">Dizüstü</button>
+    <button class="chip" aria-pressed="false" data-v="masaustu">Masaüstü</button>
+    <button class="chip" aria-pressed="false" data-v="tablet">Tablet</button>
+    <button class="chip" aria-pressed="false" data-v="telefon">Telefon</button>
+  </div>
+  <p class="q2">Ekrana ne kadar uzaktaydın?</p>
+  <div class="chips" data-name="uzaklik">
+    <button class="chip" aria-pressed="false" data-v="yakin">Kol boyundan yakın</button>
+    <button class="chip" aria-pressed="false" data-v="kol">Yaklaşık kol boyu</button>
+    <button class="chip" aria-pressed="false" data-v="uzak">Kol boyundan uzak</button>
+  </div>
+  <p class="q2">Eklemek istediğin bir şey var mı? <span class="muted">(isteğe bağlı)</span></p>
+  <textarea id="not" aria-label="Eklemek istediklerin"></textarea>
+  <p class="err" id="e-end"></p>
+  <button class="btn" id="b-send">Gönder</button>
+</section>
+
+<!-- 6. teşekkür -->
+<section class="screen narrow" id="s-thanks">
+  <h2>Teşekkürler</h2>
+  <p id="thanks-msg">Cevapların kaydedildi. Katıldığın için çok teşekkür ederim.</p>
+  <p class="muted">Bu çalışma, mobilyanın bedene göre nasıl algılandığını anlamaya yönelik bir dönem ödevinin parçası. Görüntülerde masanın ölçeği değişiyordu; bunu sana baştan söylemememin nedeni, onu kendin fark edip etmediğini görmekti.</p>
+  <button class="btn" id="b-dl" hidden>Cevaplarımı dosya olarak indir</button>
+</section>
+
+</main>
+<script src="../config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const TEST = new URLSearchParams(location.search).has("test");
+  // görseller: iki koşul × ölçek; ×1 iki koşulda ortak
+  const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  const id = (m, s) => s === 1 ? "ortak" : m + "_" + String(s).replace(".", "");
+  const SERIES = ["magritte", "gulliver"].map(m => STEPS.map(s => id(m, s)));
+  const ALL = [...new Set(SERIES.flat())];                    // 11 görsel
+  ALL.forEach(n => { const im = new Image(); im.src = "img/" + n + ".jpg"; });
+
+  const S = { id: "A-" + Math.random().toString(36).slice(2, 10), t0: Date.now(), order: [], i: 0, tShow: 0, tells: {}, reads: {}, ans: {} };
+  for (let a = [...ALL], k = a.length; k; ) { const j = Math.floor(Math.random() * k--); [a[k], a[j]] = [a[j], a[k]]; S.order = a; }
+  if (/Mobi|Android|iPhone/i.test(navigator.userAgent)) $("phone").hidden = false;
+
+  const show = sid => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === sid)); scrollTo(0, 0); };
+  const words = t => t.replace(/\s/g, "").length;
+
+  $("b-start").onclick = () => { if (!$("grup").value) { $("e-intro").textContent = "Lütfen yaş aralığını seç."; return; } show("s-settle"); };
+  $("b-go").onclick = () => { show("s-tell"); tell(); };
+
+  function tell() {
+    const n = S.order[S.i];
+    $("img").src = "img/" + n + ".jpg";
+    $("txt").value = ""; $("b-next").disabled = true;
+    $("count").textContent = (S.i + 1) + " / " + S.order.length;
+    $("bar").style.width = (100 * S.i / S.order.length) + "%";
+    S.tShow = Date.now(); setTimeout(() => $("txt").focus(), 50);
+  }
+  $("txt").oninput = () => { $("b-next").disabled = words($("txt").value) < 15; };
+  $("b-next").onclick = () => {
+    const n = S.order[S.i];
+    S.tells[n] = { sira: S.i + 1, text: $("txt").value.trim(), ms: Date.now() - S.tShow };
+    S.i++;
+    if (S.i < S.order.length) tell(); else { buildRead(); show("s-read"); }
+  };
+
+  function buildRead() {
+    SERIES.forEach((ser, k) => {
+      const box = $("ser-" + k);
+      box.innerHTML = `<h2>${k === 0 ? "Birinci" : "İkinci"} dizi</h2><div class="row"></div>
+        <p class="q2">Bu dizide masa hangi görüntüde senin için masa olmaktan çıkıp başka bir şeye dönüştü?</p>
+        <div class="chips"><button class="chip" aria-pressed="false" data-none>Hiçbirinde dönüşmedi</button></div>
+        <p class="q2">Neye dönüştü, ya da neden dönüşmedi?</p>
+        <textarea aria-label="${k === 0 ? "Birinci" : "İkinci"} dizi için açıklama"></textarea>`;
+      const row = box.querySelector(".row");
+      ser.forEach(n => {
+        const b = document.createElement("button"); b.className = "thumb"; b.setAttribute("aria-pressed", "false"); b.dataset.n = n;
+        b.innerHTML = `<img src="img/${n}.jpg" alt="Dizideki görüntü"><span class="t"></span>`;
+        b.querySelector(".t").textContent = (S.tells[n] || {}).text || "";
+        row.appendChild(b);
+      });
+      const pick = el => { box.querySelectorAll("[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", x === el ? "true" : "false")); S.reads[k] = Object.assign(S.reads[k] || {}, { secilen: el.dataset.none !== undefined ? "hicbiri" : el.dataset.n }); };
+      box.querySelectorAll(".thumb,[data-none]").forEach(el => el.onclick = () => pick(el));
+      box.querySelector("textarea").oninput = e => { S.reads[k] = Object.assign(S.reads[k] || {}, { neden: e.target.value.trim() }); };
+    });
+    S.tRead = Date.now();
+  }
+  $("b-read").onclick = () => {
+    for (const k of [0, 1]) {
+      const r = S.reads[k] || {};
+      if (!r.secilen) { $("e-read").textContent = (k ? "İkinci" : "Birinci") + " dizide bir görüntü ya da “Hiçbirinde dönüşmedi” seçeneğini seç."; return; }
+      if (!r.neden || words(r.neden) < 5) { $("e-read").textContent = (k ? "İkinci" : "Birinci") + " dizi için kısaca nedenini yaz."; return; }
+    }
+    S.readMs = Date.now() - S.tRead; show("s-end");
+  };
+
+  document.querySelectorAll("#s-end .chips").forEach(g => g.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+    g.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === c ? "true" : "false")); S.ans[g.dataset.name] = c.dataset.v;
+  }));
+
+  function payload() {
+    const cev = [];
+    S.order.forEach(n => { const t = S.tells[n]; cev.push({ sira: t.sira, sol: n, sag: "anlat", secilen: "", ms: t.ms, neden: t.text }); });
+    ["magritte", "gulliver"].forEach((m, k) => cev.push({ sira: 101 + k, sol: "okuma", sag: m, secilen: S.reads[k].secilen, ms: S.readMs, neden: S.reads[k].neden }));
+    cev.push({ sira: 110, sol: "bakis", sag: "", secilen: S.ans.bakis || "", ms: 0, neden: "" });
+    cev.push({ sira: 111, sol: "uzaklik", sag: "", secilen: S.ans.uzaklik || "", ms: 0, neden: "" });
+    cev.push({ sira: 112, sol: "not", sag: "", secilen: "", ms: 0, neden: $("not").value.trim() });
+    return { id: S.id, grup: $("grup").value, cinsiyet: "", boy: null, el: null,
+      sure: Math.round((Date.now() - S.t0) / 1000),
+      cihaz: [S.ans.cihaz || "", screen.width + "x" + screen.height, innerWidth + "x" + innerHeight].join("|"), cevaplar: cev };
+  }
+  $("b-send").onclick = async () => {
+    if (!S.ans.bakis || !S.ans.cihaz || !S.ans.uzaklik) { $("e-end").textContent = "Lütfen ilk üç soruyu cevapla."; return; }
+    const p = payload(); window.__payload = p; $("b-send").disabled = true;
+    const ep = window.SIGMA_ENDPOINT;
+    if (TEST) { show("s-thanks"); $("thanks-msg").textContent = "Deneme modu: cevaplar gönderilmedi."; return; }
+    try {
+      if (!ep) throw 0;
+      await fetch(ep, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p) });
+      show("s-thanks");
+    } catch (e) {
+      show("s-thanks"); $("thanks-msg").textContent = "Cevaplar gönderilemedi. Aşağıdaki düğmeyle dosya olarak indirip bana iletebilir misin?";
+      const b = $("b-dl"); b.hidden = false;
+      b.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 1)], { type: "application/json" })); a.download = "oda-masa-" + p.id + ".json"; a.click(); };
+    }
+  };
+})();
+</script>
+</body>
+</html>
