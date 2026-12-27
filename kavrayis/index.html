@@ -173,7 +173,7 @@
   <!-- 3b. Deneme sonrası -->
   <section class="screen narrow" id="s-ready">
     <h2>Hazırsın.</h2>
-    <p>Şimdi 8 ayar yapacaksın. İlk dördünde masayı sana en doğru gelen yüksekliğe getireceksin; masa her seferinde farklı bir yerden başlayacak. Son dördünde masayı “artık yazamam” dediğin sınıra kadar indirip kaldıracaksın.</p>
+    <p>Şimdi 8 ayar yapacaksın. İlk dördünde sürgüyle masayı ayarlayacaksın; masa her seferinde farklı bir yerden başlayacak. Bazen senden masaya bakıp onu ayarlaman istenecek, bazen de kâğıttaki soruyu okuyup cevap yazmaya hazırlanman. Son dördünde masayı “artık yazamam” dediğin sınıra kadar indirip kaldıracaksın.</p>
     <p>Her seferinde kendini yine o sandalyede, kâğıdın başında düşün.</p>
     <button class="btn" id="b-ready">Başla</button>
   </section>
@@ -181,7 +181,7 @@
   <!-- 3c. İz okuma -->
   <section class="screen" id="s-read" style="max-width:1000px">
     <h2>Son adım: kendi izine bak</h2>
-    <p>Aşağıda, masayı “en doğru” yüksekliğe getirdiğin dört ayarda sürgünün nasıl hareket ettiği görünüyor. Çizgi yükseldikçe masa yükseliyor; sağa doğru zaman ilerliyor.</p>
+    <p>Aşağıda, masayı ayarladığın dört denemede sürgünün nasıl hareket ettiği görünüyor: üstte masaya bakarken, altta kâğıttaki soruyu okurken. Çizgi yükseldikçe masa yükseliyor; sağa doğru zaman ilerliyor.</p>
     <p><strong>İzlerinde dikkatini çeken bir ana tıkla:</strong> duraksadığın, aşıp geri döndüğün ya da birden durduğun bir yer. Sonra o anda ne olduğunu kısaca yaz.</p>
     <div class="reads" id="reads"></div>
     <div class="why" id="readBox" hidden>
@@ -242,9 +242,11 @@
   let S = null;
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
   function fresh(){
-    const order = Math.random() < .5 ? ["asagi","yukari","yukari","asagi"] : ["yukari","asagi","asagi","yukari"];
+    const kos = Math.random() < .5 ? ["A", "B"] : ["B", "A"];
+    const dirs = () => Math.random() < .5 ? ["asagi", "yukari"] : ["yukari", "asagi"];
+    const order = kos.flatMap(k => dirs().map(b => ({ tip: "opt", kos: k, bas: b })));
     return { id: "K-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0: Date.now(),
-      olcu: null, plan: order.map(o => ({ tip: "opt", bas: o })).concat([{ tip: "alt" }, { tip: "ust" }, { tip: "alt" }, { tip: "ust" }]),
+      olcu: null, plan: order.concat([{ tip: "alt" }, { tip: "ust" }, { tip: "alt" }, { tip: "ust" }]),
       i: -1, sonuc: [], sent: false };
   }
   try { const o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && !o.sent && o.olcu) S = o; } catch(e){}
@@ -267,7 +269,7 @@
     scene.background = new THREE.Color(0xe9e5dc);
     const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85, metalness: 0 });
     const W = 3.6, D = 4.4, HR = 2.8, zBack = 1.1, zFront = zBack - D;   // oda; bakış noktası z=0
-    const seat = o.oturak / 100, eye = o.goz / 100;
+    const seat = o.oturak / 100, eye = o.goz / 100; let cam = null;
 
     // oda
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M(0x8c6d4f));
@@ -312,13 +314,47 @@
     [[-TW / 2 + .04, zEdge - .04], [TW / 2 - .04, zEdge - .04], [-TW / 2 + .04, zEdge - TD + .04], [TW / 2 - .04, zEdge - TD + .04]].forEach(([x, z]) => {
       const l = new THREE.Mesh(new THREE.BoxGeometry(.04, 1, .04), M(0x7d6a55)); l.position.set(x, 0, z); l.castShadow = true; scene.add(l); legs.push(l); });
     // kâğıt ve kalem
-    const paper = new THREE.Mesh(new THREE.PlaneGeometry(.21, .297), M(0xfbfbf8)); paper.rotation.x = -Math.PI / 2; paper.rotation.z = .08; paper.receiveShadow = true; table.add(paper);
+    const paperTex = q => { const c = document.createElement("canvas"); c.width = 512; c.height = 724; const g = c.getContext("2d");
+      g.fillStyle = "#fbfbf8"; g.fillRect(0, 0, 512, 724); g.strokeStyle = "#c9d6e3"; g.lineWidth = 2;
+      for (let y = 290; y < 700; y += 56) { g.beginPath(); g.moveTo(40, y); g.lineTo(472, y); g.stroke(); }
+      if (q) { g.fillStyle = "#1d2630"; g.font = "bold 92px Georgia, serif"; g.fillText("Bugün", 44, 120); g.fillText("ne gördün?", 44, 215); }
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; };
+    const paperA = new THREE.MeshStandardMaterial({ map: paperTex(false), roughness: .9 }), paperB = new THREE.MeshStandardMaterial({ map: paperTex(true), roughness: .9 });
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(.21, .297), paperA); paper.rotation.x = -Math.PI / 2; paper.rotation.z = .03; paper.receiveShadow = true; table.add(paper);
     const pen = new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .14, 10), M(0x223355)); pen.rotation.z = Math.PI / 2; pen.rotation.y = -.5; pen.castShadow = true; table.add(pen);
+
+    // kollar: omuzdan dirseğe, dirsekten ele; eller kâğıdın yanında masaya dayanır
+    const sleeveM = M(0x6b7a88), skinM = M(0xd6b39a);
+    const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 14);
+    const mkSeg = (r, m) => { const g = new THREE.Mesh(unitCyl, m); g.userData.r = r; g.castShadow = true; scene.add(g); return g; };
+    const mkBall = (r, m) => { const g = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); g.castShadow = true; scene.add(g); return g; };
+    const arms = [-1, 1].map(sd => ({ sd, up: mkSeg(.045, sleeveM), fo: mkSeg(.036, skinM), el: mkBall(.046, sleeveM), hand: (() => { const b = new THREE.Mesh(new THREE.BoxGeometry(.075, .028, .1), skinM); b.castShadow = true; scene.add(b); return b; })() }));
+    const yAx = new THREE.Vector3(0, 1, 0);
+    const place = (g, a, b) => { const d = new THREE.Vector3().subVectors(b, a); const L = d.length(); g.position.copy(a).addScaledVector(d, .5); g.scale.set(g.userData.r, L, g.userData.r); g.quaternion.setFromUnitVectors(yAx, d.normalize()); };
+    const elbowH = o.dirsek / 100, shoulderY0 = eye - .21, L1 = Math.min(.4, Math.max(.22, shoulderY0 - elbowH)), L2 = .27;
+    function pose(h){
+      const raise = Math.min(.07, Math.max(0, (h - (elbowH + .03)) * .5));   // masa yüksekse omuzlar kalkar
+      const lean = Math.min(.15, Math.max(0, ((elbowH - .08) - h) * .7));     // masa alçaksa öne eğilir
+      cam.position.set(0, eye - lean * .6 + raise * .3, -lean); cam.rotation.x = -(35 + lean * 60) * Math.PI / 180;
+      arms.forEach(A => {
+        const S = new THREE.Vector3(A.sd * .19, shoulderY0 + raise - lean * .6, .05 - lean);
+        let Wp = new THREE.Vector3(A.sd * .18, h + .03, zEdge - .1);
+        let d = Wp.distanceTo(S); const u = new THREE.Vector3().subVectors(Wp, S).normalize();
+        if (d > L1 + L2 - .002) { d = L1 + L2 - .002; Wp = S.clone().addScaledVector(u, d); }
+        const cosA = Math.min(1, Math.max(-1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))), sinA = Math.sqrt(1 - cosA * cosA);
+        const down = new THREE.Vector3(A.sd * .35, -1, 0); const v = down.sub(u.clone().multiplyScalar(down.dot(u))).normalize();
+        const E = S.clone().addScaledVector(u, L1 * cosA).addScaledVector(v, L1 * sinA);
+        place(A.up, S, E); place(A.fo, E, Wp); A.el.position.copy(E);
+        A.hand.position.copy(Wp).add(new THREE.Vector3(0, -.01, -.05)); A.hand.lookAt(Wp.x, Wp.y - .01, Wp.z - 1);
+      });
+    }
+    function setTask(q){ paper.material = q ? paperB : paperA; }
 
     function setH(hcm){
       const h = hcm / 100;
+      if (cam) pose(h);
       top.position.set(0, h - TT / 2, zEdge - TD / 2);
-      paper.position.set(-.02, h + .001, zEdge - .2); pen.position.set(.16, h + .006, zEdge - .2);
+      paper.position.set(-.01, h + .001, zEdge - .19); pen.position.set(.16, h + .006, zEdge - .2);
       legs.forEach(l => { l.scale.y = Math.max(.01, h - TT); l.position.y = (h - TT) / 2; });
     }
 
@@ -329,13 +365,13 @@
     sun.shadow.bias = -.0005; scene.add(sun); scene.add(sun.target);
 
     // kamera: senin göz hizan, 35° aşağı bakış, 70° dikey görüş açısı
-    const cam = new THREE.PerspectiveCamera(70, 4 / 3, .02, 20);
+    cam = new THREE.PerspectiveCamera(70, 4 / 3, .02, 20);
     cam.position.set(0, eye, 0); cam.rotation.order = "YXZ"; cam.rotation.x = -35 * Math.PI / 180;
 
     function resize(){ const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
     function draw(){ renderer.render(scene, cam); }
     window.addEventListener("resize", resize);
-    return { setH, resize, draw, renderer };
+    return { setH, setTask, resize, draw, renderer };
   }
 
   // ---------- sürgü ----------
@@ -390,7 +426,8 @@
   const meanOpt = () => { const v = S.sonuc.filter(s => s.tip === "opt").map(s => s.son); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : S.olcu.dirsek; };
   const TXT = {
     deneme: ["Önce bir deneme: sürgüyü yukarı aşağı kaydır, masanın nasıl hareket ettiğini gör.", "Rahatça dene. Hazır olunca “Burası”ya bas."],
-    opt: ["Bu masada bir mektup yazacaksın. Masayı sana en doğru gelen yüksekliğe getir.", "“Tamam, burası” dediğin yerde dur ve “Burası”ya bas."],
+    optA: ["Bu masaya bak. Masayı sana en doğru gelen yüksekliğe getir.", "“Tamam, burası” dediğin yerde dur ve “Burası”ya bas."],
+    optB: ["Kâğıtta bir soru yazıyor. Onu okuyup altına cevabını yazacaksın.", "Sürgüyle bunu rahatça yapabileceğin hale getir; hazır olunca “Burası”ya bas."],
     alt: ["Şimdi masayı yavaşça indir.", "“Bu masada artık yazamam” dediğin ilk noktada dur ve “Burası”ya bas."],
     ust: ["Şimdi masayı yavaşça yükselt.", "“Bu masada artık yazamam” dediğin ilk noktada dur ve “Burası”ya bas."]
   };
@@ -405,11 +442,13 @@
     else bas = meanOpt() + (p.tip === "alt" ? rnd(0, 2) : rnd(-2, 0));
     bas = r1(bas);
     $("practiceTag").hidden = !practice;
-    $("instr").textContent = TXT[p.tip][0]; $("sub").textContent = TXT[p.tip][1];
+    const key = p.tip === "opt" ? "opt" + p.kos : p.tip;
+    $("instr").textContent = TXT[key][0]; $("sub").textContent = TXT[key][1];
+    if (R && R.setTask) R.setTask(p.kos === "B");
     $("count").textContent = practice ? "deneme" : (S.i + 1) + " / " + S.plan.length;
     $("prog").style.width = practice ? "0%" : (S.i / S.plan.length * 100) + "%";
     $("why").hidden = true; $("actions").hidden = false; $("b-here").disabled = true;
-    T = { tip: p.tip, bas: p.bas || null, start: bas, t0: performance.now(), iz: [[0, bas]], yol: 0 };
+    T = { tip: p.tip, kos: p.kos || null, bas: p.bas || null, start: bas, t0: performance.now(), iz: [[0, bas]], yol: 0 };
     setHeight(bas, false);
     onMove = h => {
       const t = Math.round(performance.now() - T.t0);
@@ -438,7 +477,7 @@
     T.iz.push([ms, r1(curH)]);
     onMove = null;
     if (T.tip === "deneme") { S.i = 0; save(); return show("s-ready"); }
-    const rec = { sira: S.i + 1, tip: T.tip, bas: T.bas, start: T.start, son: r1(curH), ms, donus: reversals(T.iz), iz: packIz(T.iz), neden: "" };
+    const rec = { sira: S.i + 1, tip: T.tip, kos: T.kos, bas: T.bas, start: T.start, son: r1(curH), ms, donus: reversals(T.iz), iz: packIz(T.iz), neden: "" };
     S.sonuc.push(rec); save();
     if (T.tip === "opt") { $("actions").hidden = true; $("why").hidden = false; $("whyText").value = ""; $("whyErr").textContent = ""; $("whyText").focus(); }
     else nextTrial();
@@ -464,7 +503,7 @@
   let pick = null;
   function renderRead(){
     const box = $("reads"); box.innerHTML = ""; pick = null; $("readBox").hidden = true; $("readErr").textContent = "";
-    const opts = S.sonuc.filter(r => r.tip === "opt");
+    const opts = S.sonuc.filter(r => r.tip === "opt").sort((a, b) => (a.kos || "A").localeCompare(b.kos || "A") || a.sira - b.sira);
     const W = 440, H = 200, L = 10, R = 10, T = 12, B = 22;
     opts.forEach((r, k) => {
       const iz = unpackIz(r.iz); if (iz.length < 2) return;
@@ -472,7 +511,7 @@
       const hs = iz.map(p => p[1]); const lo = Math.min(...hs) - 3, hi = Math.max(...hs) + 3;
       const X = t => L + t / tMax * (W - L - R), Y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
       const card = document.createElement("div"); card.className = "readc";
-      card.innerHTML = `<p>${k + 1}. ayar · masa ${r.bas === "asagi" ? "aşağıdan" : "yukarıdan"} başladı · ${(r.ms / 1000).toFixed(1)} sn</p>
+      card.innerHTML = `<p>${r.kos === "B" ? "Soruyu okurken" : "Masaya bakarken"} · masa ${r.bas === "asagi" ? "aşağıdan" : "yukarıdan"} başladı · ${(r.ms / 1000).toFixed(1)} sn</p>
         <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${k + 1}. ayarın izi">
         <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#ccc"/>
         <polyline fill="none" stroke="#2f5d50" stroke-width="2.5" stroke-linejoin="round" points="${iz.map(([t, h]) => X(t).toFixed(1) + "," + Y(h).toFixed(1)).join(" ")}"/>
@@ -486,7 +525,7 @@
         box.querySelectorAll(".mk").forEach(m => m.style.display = "none");
         const mk = svg.querySelector(".mk"); mk.setAttribute("cx", X(best[0])); mk.setAttribute("cy", Y(best[1])); mk.style.display = "";
         pick = { sira: r.sira, t: Math.round(best[0]), h: best[1] };
-        $("readWhich").textContent = `(${k + 1}. ayar, ${(best[0] / 1000).toFixed(1)}. saniye)`;
+        $("readWhich").textContent = `(${r.kos === "B" ? "soruyu okurken" : "masaya bakarken"}, ${(best[0] / 1000).toFixed(1)}. saniye)`;
         $("readBox").hidden = false; $("readErr").textContent = ""; $("readText").focus();
       });
     });
@@ -510,7 +549,7 @@
     if (S.okuma) rows.push({ sira: -13, sol: "iz-okuma", sag: String(S.okuma.sira), secilen: S.okuma.t + ":" + S.okuma.h, ms: S.okuma.t, neden: S.okuma.metin });
     if ($("note").value.trim()) rows.push({ sira: -12, sol: "not", sag: "", secilen: "", ms: 0, neden: $("note").value.trim().slice(0, 900) });
     S.sonuc.forEach(r => {
-      rows.push({ sira: r.sira, sol: r.tip + (r.bas ? "-" + r.bas : ""), sag: String(r.start), secilen: String(r.son), ms: r.ms, neden: r.neden });
+      rows.push({ sira: r.sira, sol: r.tip + (r.kos || "") + (r.bas ? "-" + r.bas : ""), sag: String(r.start), secilen: String(r.son), ms: r.ms, neden: r.neden });
       rows.push({ sira: 100 + r.sira, sol: "iz", sag: String(r.donus), secilen: "", ms: r.ms, neden: r.iz });
     });
     return { id: S.id, grup: $("yas").value, cinsiyet: $("cins").value, boy: o.boy, el: null,

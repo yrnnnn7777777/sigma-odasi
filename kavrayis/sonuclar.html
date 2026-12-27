@@ -62,7 +62,7 @@
       const trials = cs.filter(c => Number(c.sira) > 0 && Number(c.sira) < 100).map(c => {
         const izRow = get(100 + Number(c.sira));
         const iz = izRow ? String(izRow.neden).split(" ").filter(Boolean).map(s => { const [t, h] = s.split(":"); return [Number(t) / 10, Number(h)]; }) : [];
-        return { sira: Number(c.sira), tip: String(c.sol), start: Number(c.sag), son: Number(c.secilen), ms: Number(c.sure_ms), neden: c.neden || "", donus: izRow ? Number(izRow.sag) : NaN, iz };
+        return { sira: Number(c.sira), tip: String(c.sol).replace(/^opt-/, "optA-"), start: Number(c.sag), son: Number(c.secilen), ms: Number(c.sure_ms), neden: c.neden || "", donus: izRow ? Number(izRow.sag) : NaN, iz };
       }).sort((a, b) => a.sira - b.sira);
       return { id, yas: p.grup, cins: p.cinsiyet, sure: Number(p.sure_sn), olcu, trials,
         yerlesme: get(-11) ? Number(get(-11).sag) : NaN, not: get(-12) ? get(-12).neden : "",
@@ -76,10 +76,10 @@
     for (let k = 0; k < 6; k++) {
       const oturak = rnd(42, 50), dirsek = oturak + rnd(19, 27), goz = dirsek + rnd(48, 60);
       const opt = dirsek * rnd(.97, 1.1), alt = opt - rnd(9, 15), ust = opt + rnd(10, 18);
-      const plan = ["opt-asagi", "opt-yukari", "opt-yukari", "opt-asagi", "alt", "ust", "alt", "ust"];
+      const plan = ["optA-asagi", "optA-yukari", "optB-yukari", "optB-asagi", "alt", "ust", "alt", "ust"];
       const trials = plan.map((tip, i) => {
-        const goal = tip.startsWith("opt") ? opt + (tip.endsWith("asagi") ? -1.2 : 1.2) + g() * 1.5 : (tip === "alt" ? alt : ust) + g() * 2;
-        const start = tip === "opt-asagi" ? rnd(40, 48) : tip === "opt-yukari" ? rnd(102, 110) : opt;
+        const goal = tip.startsWith("opt") ? opt + (tip.endsWith("asagi") ? -1.2 : 1.2) + (tip.startsWith("optB") ? -2 : 0) + g() * 1.5 : (tip === "alt" ? alt : ust) + g() * 2;
+        const start = tip.endsWith("asagi") ? rnd(40, 48) : tip.endsWith("yukari") ? rnd(102, 110) : opt;
         const iz = []; let h = start, t = 0; const over = (goal - start) * .12;
         for (let s = 0; s < 22; s++) { t += rnd(.15, .4); h += ((s < 12 ? goal + over : goal) - h) * .35 + g() * .4; iz.push([+t.toFixed(1), +h.toFixed(1)]); }
         iz.push([+(t + .5).toFixed(1), +goal.toFixed(1)]);
@@ -101,6 +101,8 @@
     return {
       opt: optCm.map(h => h / d), optMean: mean(optCm) / d, optCm: mean(optCm), optSdCm: sd(optCm),
       fromBelow: mean(opt.filter(x => x.tip.endsWith("asagi")).map(x => x.son)), fromAbove: mean(opt.filter(x => x.tip.endsWith("yukari")).map(x => x.son)),
+      aCm: mean(opt.filter(x => x.tip.startsWith("optA")).map(x => x.son)), bCm: mean(opt.filter(x => x.tip.startsWith("optB")).map(x => x.son)),
+      aDon: mean(opt.filter(x => x.tip.startsWith("optA")).map(x => x.donus)), bDon: mean(opt.filter(x => x.tip.startsWith("optB")).map(x => x.donus)),
       alt: mean(alt.map(x => x.son)) / d, ust: mean(ust.map(x => x.son)) / d,
       altCm: mean(alt.map(x => x.son)), ustCm: mean(ust.map(x => x.son)),
       donus: mean(opt.map(x => x.donus)), sureOpt: mean(opt.map(x => x.ms)) / 1000
@@ -131,8 +133,8 @@
       if (isFinite(st.alt) && isFinite(st.ust)) s += `<rect x="${x(st.alt)}" y="${y - 9}" width="${Math.max(2, x(st.ust) - x(st.alt))}" height="18" rx="4" fill="var(--band)" data-tip="${esc(d.lab)} · tolerans bandı π ${f2(st.alt)}–${f2(st.ust)} (${f1(st.altCm)}–${f1(st.ustCm)} cm)"/>`;
       const ref = REF_CM / d.olcu.dirsek;
       s += `<path d="M${x(ref)} ${y - 12} l4 -6 h-8 z" fill="var(--ink2)" data-tip="${REF_CM} cm masa bu kişi için π ${f2(ref)}"/>`;
-      st.opt.forEach((v, k) => { const t = d.trials.filter(z => z.tip.startsWith("opt"))[k]; const col = t.tip.endsWith("asagi") ? "var(--c1)" : "var(--c2)";
-        s += `<circle cx="${x(v)}" cy="${y}" r="5" fill="${col}" stroke="#fff" stroke-width="2" data-tip="${esc(d.lab)} · optimum ${t.tip.endsWith("asagi") ? "aşağıdan" : "yukarıdan"} başlayarak: π ${f2(v)} (${f1(t.son)} cm)"/>`; });
+      st.opt.forEach((v, k) => { const t = d.trials.filter(z => z.tip.startsWith("opt"))[k]; const col = t.tip.startsWith("optB") ? "var(--c2)" : "var(--c1)";
+        s += `<circle cx="${x(v)}" cy="${y}" r="5" fill="${col}" stroke="#fff" stroke-width="2" data-tip="${esc(d.lab)} · optimum, ${t.tip.startsWith("optB") ? "soruyu okurken" : "masaya bakarken"}, ${t.tip.endsWith("asagi") ? "aşağıdan" : "yukarıdan"} başlayarak: π ${f2(v)} (${f1(t.son)} cm)"/>`; });
       if (isFinite(st.optMean)) s += `<line x1="${x(st.optMean)}" x2="${x(st.optMean)}" y1="${y - 12}" y2="${y + 12}" stroke="#1d1b18" stroke-width="2" data-tip="${esc(d.lab)} · ortalama optimum π ${f2(st.optMean)}"/>`;
     });
     s += `<text x="${(L + W - Rm) / 2}" y="${H}" text-anchor="middle">π = masa yüksekliği / dirsek hizası</text></svg>`;
@@ -165,7 +167,7 @@
     [40, 60, 80, 100, 120].forEach(t => s += `<line x1="${L}" x2="${W - Rm}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L - 5}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`);
     s += `<line x1="${L}" x2="${W - Rm}" y1="${Y(d.olcu.dirsek)}" y2="${Y(d.olcu.dirsek)}" stroke="#1d1b18" stroke-dasharray="3 3"/>`;
     tr.forEach(t => {
-      const col = t.tip === "opt-asagi" ? "var(--c1)" : t.tip === "opt-yukari" ? "var(--c2)" : "#9a948a";
+      const col = t.tip.startsWith("optA") ? "var(--c1)" : t.tip.startsWith("optB") ? "var(--c2)" : "#9a948a";
       const dash = t.tip.startsWith("opt") ? "" : ' stroke-dasharray="2 3"';
       s += `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"${dash} points="${t.iz.map(([a, b]) => X(a).toFixed(1) + "," + Y(b).toFixed(1)).join(" ")}" data-tip="${esc(t.tip)} · ${f1(t.start)} → ${f1(t.son)} cm · ${f1(t.ms / 1000)} sn · ${t.donus} yön değişimi"/>`;
     });
@@ -181,6 +183,8 @@
     const within = D.map(d => d.s.optSdCm).filter(isFinite);
     const hyst = D.map(d => d.s.fromAbove - d.s.fromBelow).filter(isFinite);
     const bandW = D.map(d => d.s.ustCm - d.s.altCm).filter(isFinite);
+    const kdiff = D.map(d => d.s.bCm - d.s.aCm).filter(isFinite);
+    const ddiff = D.map(d => d.s.bDon - d.s.aDon).filter(isFinite);
     let h = DEMO ? `<div class="demo">ÖRNEK VERİ (simüle): bu sayfa gerçek katılımcı verisi göstermiyor; yalnızca görünümü sınamak için.</div>` : "";
     h += `<div class="tiles">
       <div class="tile"><b>${D.length}</b><span>katılımcı</span></div>
@@ -188,20 +192,27 @@
       <div class="tile"><b>${f1(mean(within))} cm</b><span>kişi içi tutarlılık: 4 optimum ayarının ortalama SS'si</span></div>
       <div class="tile"><b>${f1(mean(bandW))} cm</b><span>ortalama tolerans bandı (alt–üst sınır)</span></div>
       <div class="tile"><b>${f1(mean(hyst))} cm</b><span>başlangıç etkisi: yukarıdan − aşağıdan başlayan optimum</span></div>
+    </div>
+    <h2>Göz önünde mi, elde hazır mı?</h2>
+    <p class="muted">Aynı masa iki dikkat koşulunda ayarlandı: masaya bakarken (Heidegger’in “göz önünde”si) ve kâğıttaki soruyu okurken, masa arka plandayken (“elde hazır”). Fark, sormanın deneyimi nasıl değiştirdiğini gösterir.</p>
+    <div class="tiles">
+      <div class="tile"><b>${f1(mean(kdiff))} cm</b><span>optimum farkı: soruyu okurken − masaya bakarken (kişi başı ortalama)</span></div>
+      <div class="tile"><b>${f1(mean(ddiff))}</b><span>yön değişimi farkı: soruyu okurken − masaya bakarken</span></div>
+      <div class="tile"><b>${kdiff.filter(x => Math.abs(x) >= 2).length} / ${kdiff.length}</b><span>iki koşul arasında 2 cm’den fazla fark bulan kişi</span></div>
     </div>`;
     h += `<h2>Tolerans bandı ve optimum</h2>
       <p class="muted">Her satır bir katılımcı. Gölgeli bant iki “artık yazamam” sınırı arasındaki aralık; noktalar dört optimum ayarı, siyah çizgi ortalaması. Küçük üçgen ${REF_CM} cm’lik bir masanın o kişideki oranı.</p>
-      <div class="legend"><span><i style="background:var(--c1)"></i>optimum, aşağıdan başlayarak</span><span><i style="background:var(--c2)"></i>optimum, yukarıdan başlayarak</span><span><i style="background:var(--band)"></i>tolerans bandı</span></div>
+      <div class="legend"><span><i style="background:var(--c1)"></i>optimum, masaya bakarken (göz önünde)</span><span><i style="background:var(--c2)"></i>optimum, soruyu okurken (elde hazır)</span><span><i style="background:var(--band)"></i>tolerans bandı</span></div>
       <div class="card">${bandChart(D)}</div>`;
     h += `<h2>Oran bedenle mi ölçekleniyor?</h2>
       <p class="muted">Warren’ın beklentisine göre optimum, bedenle birlikte büyür: noktalar kesikli çizgiye paralel bir hat üzerinde dizilir. Noktalar yatay bir hatta toplanırsa, insanlar bedenlerinden bağımsız tek bir “masa yüksekliği” arıyor demektir.</p>
       <div class="card">${scatter(D)}</div>`;
     h += `<h2>Ayar izleri</h2>
       <p class="muted">Sürgünün zaman içindeki hareketi. Kesikli siyah çizgi kişinin dirsek hizası; düz çizgiler optimum ayarları, gri noktalı çizgiler sınır ayarları. Yön değişimi sayısı aramanın gerilimini gösterir.</p>
-      <div class="legend"><span><i style="background:var(--c1)"></i>optimum, aşağıdan</span><span><i style="background:var(--c2)"></i>optimum, yukarıdan</span><span><i style="background:#9a948a"></i>alt/üst sınır</span></div>
+      <div class="legend"><span><i style="background:var(--c1)"></i>masaya bakarken</span><span><i style="background:var(--c2)"></i>soruyu okurken</span><span><i style="background:#9a948a"></i>alt/üst sınır</span></div>
       <div class="multi">${D.map(d => `<div class="card" style="margin:0">${traceChart(d)}</div>`).join("")}</div>`;
-    h += `<h2>Tablo</h2><div class="card" style="overflow-x:auto"><table><thead><tr><th>Kişi</th><th>Oturak</th><th>Dirsek</th><th>Göz</th><th>Opt. cm</th><th>π opt</th><th>SS cm</th><th>Alt π</th><th>Üst π</th><th>Bant cm</th><th>Yön değ.</th><th>Süre sn</th><th>Yerleşme</th></tr></thead><tbody>
-      ${D.map(d => `<tr><td>${d.lab}</td><td>${f1(d.olcu.oturak)}</td><td>${f1(d.olcu.dirsek)}</td><td>${f1(d.olcu.goz)}</td><td>${f1(d.s.optCm)}</td><td>${f2(d.s.optMean)}</td><td>${f1(d.s.optSdCm)}</td><td>${f2(d.s.alt)}</td><td>${f2(d.s.ust)}</td><td>${f1(d.s.ustCm - d.s.altCm)}</td><td>${f1(d.s.donus)}</td><td>${f1(d.s.sureOpt)}</td><td>${isFinite(d.yerlesme) ? d.yerlesme + "/5" : "–"}</td></tr>`).join("")}
+    h += `<h2>Tablo</h2><div class="card" style="overflow-x:auto"><table><thead><tr><th>Kişi</th><th>Oturak</th><th>Dirsek</th><th>Göz</th><th>Opt. cm</th><th>Bakarak</th><th>Okurken</th><th>π opt</th><th>SS cm</th><th>Alt π</th><th>Üst π</th><th>Bant cm</th><th>Yön değ.</th><th>Süre sn</th><th>Yerleşme</th></tr></thead><tbody>
+      ${D.map(d => `<tr><td>${d.lab}</td><td>${f1(d.olcu.oturak)}</td><td>${f1(d.olcu.dirsek)}</td><td>${f1(d.olcu.goz)}</td><td>${f1(d.s.optCm)}</td><td>${f1(d.s.aCm)}</td><td>${f1(d.s.bCm)}</td><td>${f2(d.s.optMean)}</td><td>${f1(d.s.optSdCm)}</td><td>${f2(d.s.alt)}</td><td>${f2(d.s.ust)}</td><td>${f1(d.s.ustCm - d.s.altCm)}</td><td>${f1(d.s.donus)}</td><td>${f1(d.s.sureOpt)}</td><td>${isFinite(d.yerlesme) ? d.yerlesme + "/5" : "–"}</td></tr>`).join("")}
       </tbody></table></div>`;
     const quotes = D.flatMap(d => d.trials.filter(t => t.neden).map(t => `<div class="quote">“${esc(t.neden)}” <span class="muted">— ${d.lab}, π ${f2(t.son / d.olcu.dirsek)}</span></div>`));
     const notes = D.filter(d => d.not).map(d => `<div class="quote">“${esc(d.not)}” <span class="muted">— ${d.lab}</span></div>`);
