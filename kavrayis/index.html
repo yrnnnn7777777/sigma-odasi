@@ -64,6 +64,7 @@
   .readc p{font:600 13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin:0 0 4px}
   .readc svg{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
   @media (max-width:640px){ .reads{grid-template-columns:1fr} }
+  .ansbox textarea{min-height:70px}
   label.f{display:block;font:500 14px ui-sans-serif,system-ui,sans-serif;margin:18px 0 6px}
   .status{font:14px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin-top:12px}
   @media (max-width:640px){ .stage{grid-template-columns:1fr 64px} #slider{width:48px} }
@@ -161,9 +162,13 @@
       </div>
     </div>
     <p class="sub ui" style="margin-top:10px">Sürgüyü sürükle ya da klavyede ↑ / ↓ tuşlarını kullan (Shift ile daha hızlı).</p>
+    <div class="ansbox" id="ansBox" hidden>
+      <label class="f" for="ansText" style="margin-top:12px">Cevabın</label>
+      <textarea id="ansText" aria-label="Kâğıttaki sorunun cevabı" placeholder="Bugün ne gördüğünü birkaç cümleyle yaz…"></textarea>
+    </div>
     <div class="actions" id="actions"><button class="btn" id="b-here" disabled>Burası</button></div>
     <div class="why" id="why" hidden>
-      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Neden burada durdun?</strong> <span class="muted">Ne hissettin, neye baktın? Kısaca yaz.</span></p>
+      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong id="whyQ">Neden burada durdun?</strong> <span class="muted" id="whySub">Ne hissettin, neye baktın? Kısaca yaz.</span></p>
       <textarea id="whyText" aria-label="Neden burada durdun"></textarea>
       <p class="err" id="whyErr" role="alert"></p>
       <div class="actions"><button class="btn" id="b-why">Devam</button></div>
@@ -173,7 +178,7 @@
   <!-- 3b. Deneme sonrası -->
   <section class="screen narrow" id="s-ready">
     <h2>Hazırsın.</h2>
-    <p>Şimdi 8 ayar yapacaksın. İlk dördünde sürgüyle masayı ayarlayacaksın; masa her seferinde farklı bir yerden başlayacak. Bazen senden masaya bakıp onu ayarlaman istenecek, bazen de kâğıttaki soruyu okuyup cevap yazmaya hazırlanman. Son dördünde masayı “artık yazamam” dediğin sınıra kadar indirip kaldıracaksın.</p>
+    <p>Şimdi 8 kısa adım var. İkisinde senden masaya bakıp onu en doğru yüksekliğe getirmen istenecek. İkisinde ise kâğıtta bir soru göreceksin; onu okuyup cevabını yazacaksın, masayı istersen ayarlayabilirsin ama zorunda değilsin. Son dördünde masayı “artık yazamam” dediğin sınıra kadar indirip kaldıracaksın.</p>
     <p>Her seferinde kendini yine o sandalyede, kâğıdın başında düşün.</p>
     <button class="btn" id="b-ready">Başla</button>
   </section>
@@ -181,7 +186,7 @@
   <!-- 3c. İz okuma -->
   <section class="screen" id="s-read" style="max-width:1000px">
     <h2>Son adım: kendi izine bak</h2>
-    <p>Aşağıda, masayı ayarladığın dört denemede sürgünün nasıl hareket ettiği görünüyor: üstte masaya bakarken, altta kâğıttaki soruyu okurken. Çizgi yükseldikçe masa yükseliyor; sağa doğru zaman ilerliyor.</p>
+    <p>Aşağıda, ilk dört adımda sürgünün nasıl hareket ettiği görünüyor: üstte masaya bakarken, altta soruyu yazarken. Düz bir çizgi, masaya hiç dokunmadığın anlamına geliyor. Çizgi yükseldikçe masa yükseliyor; sağa doğru zaman ilerliyor.</p>
     <p><strong>İzlerinde dikkatini çeken bir ana tıkla:</strong> duraksadığın, aşıp geri döndüğün ya da birden durduğun bir yer. Sonra o anda ne olduğunu kısaca yaz.</p>
     <div class="reads" id="reads"></div>
     <div class="why" id="readBox" hidden>
@@ -244,7 +249,8 @@
   function fresh(){
     const kos = Math.random() < .5 ? ["A", "B"] : ["B", "A"];
     const dirs = () => Math.random() < .5 ? ["asagi", "yukari"] : ["yukari", "asagi"];
-    const order = kos.flatMap(k => dirs().map(b => ({ tip: "opt", kos: k, bas: b })));
+    const bstarts = () => Math.random() < .5 ? ["yakin", "uzak"] : ["uzak", "yakin"];
+    const order = kos.flatMap(k => (k === "B" ? bstarts() : dirs()).map(b => ({ tip: "opt", kos: k, bas: b })));
     return { id: "K-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0: Date.now(),
       olcu: null, plan: order.concat([{ tip: "alt" }, { tip: "ust" }, { tip: "alt" }, { tip: "ust" }]),
       i: -1, sonuc: [], sent: false };
@@ -423,11 +429,11 @@
     show("s-trial"); requestAnimationFrame(() => { R.resize(); placeThumb(); runTrial(); });
   }
 
-  const meanOpt = () => { const v = S.sonuc.filter(s => s.tip === "opt").map(s => s.son); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : S.olcu.dirsek; };
+  const meanOpt = () => { const v = S.sonuc.filter(s => s.tip === "opt" && s.kos !== "B").map(s => s.son); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : S.olcu.dirsek; };
   const TXT = {
     deneme: ["Önce bir deneme: sürgüyü yukarı aşağı kaydır, masanın nasıl hareket ettiğini gör.", "Rahatça dene. Hazır olunca “Burası”ya bas."],
     optA: ["Bu masaya bak. Masayı sana en doğru gelen yüksekliğe getir.", "“Tamam, burası” dediğin yerde dur ve “Burası”ya bas."],
-    optB: ["Kâğıtta bir soru yazıyor. Onu okuyup altına cevabını yazacaksın.", "Sürgüyle bunu rahatça yapabileceğin hale getir; hazır olunca “Burası”ya bas."],
+    optB: ["Kâğıttaki soruyu oku ve cevabını aşağıya yaz.", "Yazarken masayı istediğin an sürgüyle ayarlayabilirsin; ama zorunda değilsin. Bitince “Bitti”ye bas."],
     alt: ["Şimdi masayı yavaşça indir.", "“Bu masada artık yazamam” dediğin ilk noktada dur ve “Burası”ya bas."],
     ust: ["Şimdi masayı yavaşça yükselt.", "“Bu masada artık yazamam” dediğin ilk noktada dur ve “Burası”ya bas."]
   };
@@ -438,6 +444,7 @@
     const p = practice ? { tip: "deneme" } : S.plan[S.i];
     let bas;
     if (practice) bas = rnd(55, 65);
+    else if (p.tip === "opt" && p.kos === "B") { const d = S.olcu.dirsek; bas = p.bas === "yakin" ? d + rnd(-2, 2) : d + (Math.random() < .5 ? -1 : 1) * rnd(14, 18); bas = Math.min(H_MAX - 2, Math.max(H_MIN + 2, bas)); }
     else if (p.tip === "opt") bas = p.bas === "asagi" ? rnd(40, 48) : rnd(102, 110);
     else bas = meanOpt() + (p.tip === "alt" ? rnd(0, 2) : rnd(-2, 0));
     bas = r1(bas);
@@ -447,17 +454,20 @@
     if (R && R.setTask) R.setTask(p.kos === "B");
     $("count").textContent = practice ? "deneme" : (S.i + 1) + " / " + S.plan.length;
     $("prog").style.width = practice ? "0%" : (S.i / S.plan.length * 100) + "%";
+    const isB = p.tip === "opt" && p.kos === "B";
     $("why").hidden = true; $("actions").hidden = false; $("b-here").disabled = true;
-    T = { tip: p.tip, kos: p.kos || null, bas: p.bas || null, start: bas, t0: performance.now(), iz: [[0, bas]], yol: 0 };
+    $("ansBox").hidden = !isB; $("ansText").value = ""; $("b-here").textContent = isB ? "Bitti" : "Burası";
+    T = { tip: p.tip, kos: p.kos || null, bas: p.bas || null, start: bas, t0: performance.now(), iz: [[0, bas]], yol: 0, ilk: null, isB };
     setHeight(bas, false);
     onMove = h => {
       const t = Math.round(performance.now() - T.t0);
       const last = T.iz[T.iz.length - 1];
       T.yol += Math.abs(h - last[1]);
       if (t - last[0] >= 40 || Math.abs(h - last[1]) >= .5) T.iz.push([t, r1(h)]);
-      if (T.yol > 1) $("b-here").disabled = false;
+      if (T.ilk === null && T.yol > .5) T.ilk = t;
+      if (!T.isB && T.yol > 1) $("b-here").disabled = false;
     };
-    setTimeout(() => slider.focus(), 50);
+    setTimeout(() => (T.isB ? $("ansText") : slider).focus(), 50);
   }
 
   // yön değişimi sayısı (0,4 cm histerezis): aramanın gerilimi
@@ -477,9 +487,13 @@
     T.iz.push([ms, r1(curH)]);
     onMove = null;
     if (T.tip === "deneme") { S.i = 0; save(); return show("s-ready"); }
-    const rec = { sira: S.i + 1, tip: T.tip, kos: T.kos, bas: T.bas, start: T.start, son: r1(curH), ms, donus: reversals(T.iz), iz: packIz(T.iz), neden: "" };
+    const rec = { sira: S.i + 1, tip: T.tip, kos: T.kos, bas: T.bas, start: T.start, son: r1(curH), ms, donus: reversals(T.iz), iz: packIz(T.iz), neden: "",
+      dokundu: T.yol > .5 ? 1 : 0, ilk: T.ilk, cevap: T.isB ? $("ansText").value.trim().slice(0, 900) : "" };
     S.sonuc.push(rec); save();
-    if (T.tip === "opt") { $("actions").hidden = true; $("why").hidden = false; $("whyText").value = ""; $("whyErr").textContent = ""; $("whyText").focus(); }
+    if (T.tip === "opt") {
+      $("whyQ").textContent = T.isB ? "Yazarken masayı fark ettin mi?" : "Neden burada durdun?";
+      $("whySub").textContent = T.isB ? "Ne zaman, neden? Hiç fark etmediysen onu da yaz." : "Ne hissettin, neye baktın? Kısaca yaz.";
+      $("ansBox").hidden = true; $("actions").hidden = true; $("why").hidden = false; $("whyText").value = ""; $("whyErr").textContent = ""; $("whyText").focus(); }
     else nextTrial();
   };
   $("b-why").onclick = () => {
@@ -487,6 +501,7 @@
     if (t.replace(/\s/g, "").length < 3) { $("whyErr").textContent = "Lütfen birkaç kelimeyle yaz."; return; }
     S.sonuc[S.sonuc.length - 1].neden = t.slice(0, 900); save(); nextTrial();
   };
+  $("ansText").addEventListener("input", () => { if (T && T.isB) $("b-here").disabled = $("ansText").value.replace(/\s/g, "").length < 10; });
   function nextTrial(){
     S.i++; save();
     if (S.i >= S.plan.length) { $("prog").style.width = "100%"; show("s-read"); return renderRead(); }
@@ -511,7 +526,7 @@
       const hs = iz.map(p => p[1]); const lo = Math.min(...hs) - 3, hi = Math.max(...hs) + 3;
       const X = t => L + t / tMax * (W - L - R), Y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
       const card = document.createElement("div"); card.className = "readc";
-      card.innerHTML = `<p>${r.kos === "B" ? "Soruyu okurken" : "Masaya bakarken"} · masa ${r.bas === "asagi" ? "aşağıdan" : "yukarıdan"} başladı · ${(r.ms / 1000).toFixed(1)} sn</p>
+      card.innerHTML = `<p>${r.kos === "B" ? "Soruyu yazarken · " + (r.dokundu ? "masayı ayarladın" : "masaya hiç dokunmadın") : "Masaya bakarken · masa " + (r.bas === "asagi" ? "aşağıdan" : "yukarıdan") + " başladı"} · ${(r.ms / 1000).toFixed(1)} sn</p>
         <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${k + 1}. ayarın izi">
         <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#ccc"/>
         <polyline fill="none" stroke="#2f5d50" stroke-width="2.5" stroke-linejoin="round" points="${iz.map(([t, h]) => X(t).toFixed(1) + "," + Y(h).toFixed(1)).join(" ")}"/>
@@ -550,7 +565,8 @@
     if ($("note").value.trim()) rows.push({ sira: -12, sol: "not", sag: "", secilen: "", ms: 0, neden: $("note").value.trim().slice(0, 900) });
     S.sonuc.forEach(r => {
       rows.push({ sira: r.sira, sol: r.tip + (r.kos || "") + (r.bas ? "-" + r.bas : ""), sag: String(r.start), secilen: String(r.son), ms: r.ms, neden: r.neden });
-      rows.push({ sira: 100 + r.sira, sol: "iz", sag: String(r.donus), secilen: "", ms: r.ms, neden: r.iz });
+      rows.push({ sira: 100 + r.sira, sol: "iz", sag: String(r.donus), secilen: "dokundu:" + (r.dokundu ?? "") + "|ilk:" + (r.ilk ?? ""), ms: r.ms, neden: r.iz });
+      if (r.cevap) rows.push({ sira: 200 + r.sira, sol: "cevap", sag: "", secilen: "", ms: 0, neden: r.cevap });
     });
     return { id: S.id, grup: $("yas").value, cinsiyet: $("cins").value, boy: o.boy, el: null,
       sure: Math.round((Date.now() - S.t0) / 1000), cihaz: (/Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "masaustu") + " " + innerWidth + "x" + innerHeight, cevaplar: rows };
