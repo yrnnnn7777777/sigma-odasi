@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masa yüksekliği — pilot çalışma</title>
+<style>
+  :root{ --bg:#f6f4ef; --card:#fff; --ink:#1d1b18; --ink2:#6b665d; --line:#e2ddd2; --accent:#2f5d50; --focus:#257de0; }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+  .ui{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+  h1{font-weight:500;font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 14px}
+  h2{font-weight:500;font-size:24px;margin:0 0 12px}
+  p{margin:0 0 14px;max-width:62ch}
+  .muted{color:var(--ink2)}
+  .screen{display:none} .screen.on{display:block}
+  .narrow{max-width:680px}
+  .btn{font:500 15px/1 ui-sans-serif,system-ui,sans-serif;padding:14px 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible,#slider:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  ul.plain{padding-left:18px;margin:0 0 18px} ul.plain li{margin:4px 0}
+  .warn{background:#fff4dc;color:#7a4f00;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 16px;max-width:62ch}
+
+  /* ölçüm */
+  .measure{display:grid;grid-template-columns:260px 1fr;gap:26px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:8px 0 16px}
+  .measure svg{width:100%;height:auto}
+  .m-item{margin:0 0 16px}
+  .m-item label{display:block;font:600 14px ui-sans-serif,system-ui,sans-serif;margin-bottom:4px}
+  .m-item .help{font:13.5px/1.45 ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin:0 0 6px;max-width:none}
+  .m-in{display:flex;align-items:center;gap:8px;font:15px ui-sans-serif,system-ui,sans-serif;color:var(--ink2)}
+  input[type=number],select{font:16px ui-sans-serif,system-ui,sans-serif;padding:9px 12px;border:1px solid var(--line);border-radius:8px;width:130px;background:#fff}
+  select{width:230px}
+  .tag{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font:600 12px ui-sans-serif,system-ui,sans-serif;margin-right:6px}
+  .err{color:#b3261e;font:14px ui-sans-serif,system-ui,sans-serif;min-height:20px;margin-top:6px}
+  @media (max-width:760px){ .measure{grid-template-columns:1fr} .measure svg{max-width:260px} }
+
+  /* sahne */
+  .stage{display:grid;grid-template-columns:1fr 92px;gap:14px;align-items:stretch}
+  .view{position:relative;border-radius:14px;overflow:hidden;background:#ddd;height:min(58vh,600px);min-height:300px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .view canvas{display:block;width:100%;height:100%}
+  .sliderbox{display:flex;flex-direction:column;align-items:center;gap:8px;font:12px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);user-select:none}
+  #slider{position:relative;flex:1;width:56px;border-radius:28px;background:var(--card);border:1px solid var(--line);touch-action:none;cursor:ns-resize;min-height:260px}
+  #slider .track{position:absolute;left:50%;top:22px;bottom:22px;width:4px;margin-left:-2px;background:var(--line);border-radius:2px}
+  #slider .thumb{position:absolute;left:50%;width:40px;height:24px;margin:-12px 0 0 -20px;border-radius:8px;background:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  #slider .thumb::before,#slider .thumb::after{content:"";position:absolute;left:12px;right:12px;height:2px;background:rgba(255,255,255,.7)}
+  #slider .thumb::before{top:8px} #slider .thumb::after{bottom:8px}
+  .instr{font-size:clamp(18px,2.2vw,23px);margin:0 0 6px;max-width:none}
+  .sub{font:14px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin:0 0 12px;max-width:none}
+  .top{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+  .bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+  .count{font:13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);min-width:64px;text-align:right}
+  .practice{display:inline-block;font:600 13px ui-sans-serif,system-ui,sans-serif;color:#8a5a00;background:#fff4dc;border-radius:8px;padding:5px 10px;margin:0 0 10px}
+  .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+  .why{max-width:680px;margin:14px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  textarea{width:100%;min-height:80px;font:16px/1.4 inherit;font-family:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+  .chip{font:14px ui-sans-serif,system-ui,sans-serif;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .chip[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  label.f{display:block;font:500 14px ui-sans-serif,system-ui,sans-serif;margin:18px 0 6px}
+  .status{font:14px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin-top:12px}
+  @media (max-width:640px){ .stage{grid-template-columns:1fr 64px} #slider{width:48px} }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 1. Giriş -->
+  <section class="screen on narrow" id="s-intro">
+    <h1>Bu masada yazı yazacak olsan, masa ne kadar yüksek olmalı?</h1>
+    <p>Bu kısa pilot çalışma, bir dönem ödevi için bedenin bir mobilyayla “tam yerinde” hissettiği noktayı araştırıyor.</p>
+    <p>Ekranda bir oda göreceksin. O odada bir sandalyede oturuyor olacaksın ve önünde bir masa duracak. Masanın yüksekliğini sağdaki sürgüyle kendin ayarlayacaksın. Doğru ya da yanlış cevap yok; masayı dışarıdan değerlendirme, kendini o sandalyede düşün.</p>
+    <ul class="plain ui muted" style="font-size:15px">
+      <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
+      <li><strong>Başlamadan önce bir şerit metre ya da cetvel ve oturduğun bir sandalye gerekiyor.</strong> İlk adımda üç ölçü alacaksın; yanında biri varsa yardım istemek işi kolaylaştırır.</li>
+      <li>Toplam yaklaşık 7 dakika sürer: ölçüler, bir deneme ve 8 kısa ayar.</li>
+      <li>Büyük ekranda daha iyi çalışır; mümkünse bilgisayardan katıl.</li>
+      <li>Ad, e-posta gibi kimlik bilgisi istenmiyor. Cevaplar yalnızca bu çalışmada kullanılacak. İstediğin an sekmeyi kapatarak bırakabilirsin.</li>
+    </ul>
+    <div class="warn ui" id="phoneWarn" hidden>Telefondan girmişsin gibi görünüyor. Sahnenin içine girebilmek için bu testi <strong>bilgisayardan</strong> çözmeni rica ediyoruz.</div>
+    <div class="warn ui" id="glWarn" hidden>Tarayıcın 3B görüntüyü açamıyor (WebGL kapalı). Başka bir tarayıcı (Chrome, Firefox, Safari) dener misin?</div>
+    <button class="btn" id="b-start">Başla</button>
+    <p class="status" id="resume-note" hidden></p>
+  </section>
+
+  <!-- 2. Ölçüler -->
+  <section class="screen" id="s-measure" style="max-width:900px">
+    <h2>Önce senin ölçülerin</h2>
+    <p>Ekrandaki oda senin bedenine göre kurulacak: sandalye senin sandalyenin yüksekliğinde, bakış senin göz hizanda olacak. Bunun için şu an oturduğun sandalyede üç ölçü al. Ayakların yere bassın, dik otur.</p>
+    <div class="measure">
+      <svg viewBox="0 0 260 330" role="img" aria-label="Sandalyede oturan bir kişinin yandan çizimi; A oturak yüksekliği, B dirsek hizası, C göz hizası yerden ölçülüyor">
+        <g fill="none" stroke="#1d1b18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="10" y1="310" x2="250" y2="310" stroke="#b9b2a4"/>
+          <!-- sandalye -->
+          <path d="M100 200 H166 M104 200 V310 M162 200 V310 M166 200 V112"/>
+          <!-- beden -->
+          <circle cx="150" cy="70" r="20"/>
+          <path d="M152 92 L156 196 M156 196 H96 L92 306 H74"/>
+          <!-- kol: üst kol aşağı, ön kol öne -->
+          <path d="M154 112 L152 160 L110 160"/>
+        </g>
+        <circle cx="139" cy="66" r="2.6" fill="#1d1b18"/>
+        <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600">
+          <g stroke="#2f5d50" stroke-width="1.6" fill="#2f5d50">
+            <line x1="205" y1="200" x2="205" y2="309"/><path d="M200 205 L205 199 L210 205 M200 304 L205 310 L210 304" fill="none"/>
+            <line x1="225" y1="162" x2="225" y2="309"/><path d="M220 167 L225 161 L230 167 M220 304 L225 310 L230 304" fill="none"/>
+            <line x1="245" y1="67" x2="245" y2="309"/><path d="M240 72 L245 66 L250 72 M240 304 L245 310 L250 304" fill="none"/>
+          </g>
+          <g stroke="#b9b2a4" stroke-width="1" stroke-dasharray="3 3"><line x1="166" y1="200" x2="205" y2="200"/><line x1="152" y1="162" x2="225" y2="162"/><line x1="141" y1="66" x2="245" y2="66"/></g>
+          <g fill="#fff"><circle cx="205" cy="255" r="10" fill="#2f5d50"/><circle cx="225" cy="235" r="10" fill="#2f5d50"/><circle cx="245" cy="190" r="10" fill="#2f5d50"/>
+          <text x="205" y="259.5" text-anchor="middle">A</text><text x="225" y="239.5" text-anchor="middle">B</text><text x="245" y="194.5" text-anchor="middle">C</text></g>
+        </g>
+      </svg>
+      <div>
+        <div class="m-item">
+          <label for="m-oturak"><span class="tag">A</span>Oturak yüksekliği</label>
+          <p class="help">Yerden sandalyenin oturma yüzeyinin üstüne kadar (minder varsa üstünden).</p>
+          <div class="m-in"><input id="m-oturak" type="number" inputmode="decimal" min="25" max="80" step="0.5"> cm</div>
+        </div>
+        <div class="m-item">
+          <label for="m-dirsek"><span class="tag">B</span>Dirsek hizası</label>
+          <p class="help">Otururken üst kolunu yanında aşağı sarkıt, dirseğini 90° bük. Yerden dirseğinin alt ucuna kadar.</p>
+          <div class="m-in"><input id="m-dirsek" type="number" inputmode="decimal" min="40" max="110" step="0.5"> cm</div>
+        </div>
+        <div class="m-item">
+          <label for="m-goz"><span class="tag">C</span>Göz hizası</label>
+          <p class="help">Dik oturup karşıya bakarken yerden gözlerine kadar. Tek başınaysan: otururken göz hizanda duvara küçük bir işaret koy (kâğıt bant olur), sonra yerden işarete kadar ölç.</p>
+          <div class="m-in"><input id="m-goz" type="number" inputmode="decimal" min="80" max="170" step="0.5"> cm</div>
+        </div>
+        <div class="m-item" style="margin-bottom:0">
+          <label for="m-boy">Boyun <span class="muted" style="font-weight:400">(ayakta, biliyorsan)</span></label>
+          <div class="m-in"><input id="m-boy" type="number" inputmode="decimal" min="120" max="220" step="0.5"> cm</div>
+        </div>
+        <p class="err" id="m-err" role="alert"></p>
+      </div>
+    </div>
+    <button class="btn" id="b-measure">Devam</button>
+  </section>
+
+  <!-- 3. Ayar ekranı (deneme + 8 ayar) -->
+  <section class="screen" id="s-trial">
+    <div class="top ui"><div class="bar"><i id="prog"></i></div><span class="count" id="count"></span></div>
+    <span class="practice ui" id="practiceTag" hidden>Deneme: bu ayar kaydedilmiyor</span>
+    <p class="instr" id="instr"></p>
+    <p class="sub" id="sub"></p>
+    <div class="stage">
+      <div class="view" id="view"></div>
+      <div class="sliderbox">
+        <span>yukarı</span>
+        <div id="slider" role="slider" tabindex="0" aria-label="Masa yüksekliği" aria-orientation="vertical" aria-valuetext="">
+          <div class="track"></div><div class="thumb" id="thumb"></div>
+        </div>
+        <span>aşağı</span>
+      </div>
+    </div>
+    <p class="sub ui" style="margin-top:10px">Sürgüyü sürükle ya da klavyede ↑ / ↓ tuşlarını kullan (Shift ile daha hızlı).</p>
+    <div class="actions" id="actions"><button class="btn" id="b-here" disabled>Burası</button></div>
+    <div class="why" id="why" hidden>
+      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Neden burada durdun?</strong> <span class="muted">Ne hissettin, neye baktın? Kısaca yaz.</span></p>
+      <textarea id="whyText" aria-label="Neden burada durdun"></textarea>
+      <p class="err" id="whyErr" role="alert"></p>
+      <div class="actions"><button class="btn" id="b-why">Devam</button></div>
+    </div>
+  </section>
+
+  <!-- 3b. Deneme sonrası -->
+  <section class="screen narrow" id="s-ready">
+    <h2>Hazırsın.</h2>
+    <p>Şimdi 8 ayar yapacaksın. İlk dördünde masayı sana en doğru gelen yüksekliğe getireceksin; masa her seferinde farklı bir yerden başlayacak. Son dördünde masayı “artık yazamam” dediğin sınıra kadar indirip kaldıracaksın.</p>
+    <p>Her seferinde kendini yine o sandalyede, kâğıdın başında düşün.</p>
+    <button class="btn" id="b-ready">Başla</button>
+  </section>
+
+  <!-- 4. Son sorular -->
+  <section class="screen narrow" id="s-end">
+    <h2>Son birkaç soru</h2>
+    <label class="f" id="l-pres">Masayı ayarlarken kendini ne kadar o sandalyede oturuyor gibi hissettin?</label>
+    <div class="chips" id="presChips" role="radiogroup" aria-labelledby="l-pres">
+      <button type="button" class="chip" data-v="1">1 · hiç</button>
+      <button type="button" class="chip" data-v="2">2</button>
+      <button type="button" class="chip" data-v="3">3</button>
+      <button type="button" class="chip" data-v="4">4</button>
+      <button type="button" class="chip" data-v="5">5 · tamamen</button>
+    </div>
+    <label class="f" for="note">Ayar yaparken neye dikkat ettin? Aklından ne geçti? <span class="muted" style="font-weight:400">(isteğe bağlı)</span></label>
+    <textarea id="note"></textarea>
+    <label class="f" for="yas">Yaş aralığın</label>
+    <select id="yas"><option value="">Seç</option><option>18-24</option><option>25-34</option><option>35-44</option><option>45-54</option><option>55+</option></select>
+    <label class="f" for="cins">Cinsiyet <span class="muted" style="font-weight:400">(isteğe bağlı)</span></label>
+    <select id="cins"><option value="">Belirtmek istemiyorum</option><option>Kadın</option><option>Erkek</option><option>Diğer</option></select>
+    <p class="err" id="endErr" role="alert"></p>
+    <button class="btn" id="b-send" style="margin-top:8px">Gönder</button>
+    <p class="status" id="sendStatus"></p>
+  </section>
+
+  <!-- 5. Teşekkür -->
+  <section class="screen narrow" id="s-done">
+    <h2>Teşekkürler!</h2>
+    <p id="doneMsg">Cevapların kaydedildi. Katıldığın için çok teşekkür ederiz.</p>
+    <p class="muted" id="dlBox" hidden><button class="btn" id="b-dl">Cevaplarımı dosya olarak indir</button></p>
+  </section>
+
+</main>
+
+<script src="../lib/three.min.js"></script>
+<script src="../config.js"></script>
+<script>
+(function(){
+  "use strict";
+  const KEY = "kavrayis-v1";
+  const TEST = /[?&]test=1/.test(location.search);   // ?test=1: kayıt göndermez
+  const H_MIN = 35, H_MAX = 125;                     // sürgü aralığı (cm)
+  const $ = id => document.getElementById(id);
+  const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0, 0); };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const r1 = x => Math.round(x * 10) / 10;
+
+  if (/Android|iPhone|iPod/i.test(navigator.userAgent)) $("phoneWarn").hidden = false;
+
+  // ---------- durum ----------
+  let S = null;
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+  function fresh(){
+    const order = Math.random() < .5 ? ["asagi","yukari","yukari","asagi"] : ["yukari","asagi","asagi","yukari"];
+    return { id: "K-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0: Date.now(),
+      olcu: null, plan: order.map(o => ({ tip: "opt", bas: o })).concat([{ tip: "alt" }, { tip: "ust" }, { tip: "alt" }, { tip: "ust" }]),
+      i: -1, sonuc: [], sent: false };
+  }
+  try { const o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && !o.sent && o.olcu) S = o; } catch(e){}
+  if (S) { $("resume-note").hidden = false; $("resume-note").textContent = "Yarım kalan bir testin var; Başla'ya basınca kaldığın yerden devam edeceksin."; }
+
+  // ---------- 3B sahne ----------
+  let R = null;
+  function webglOK(){ try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch(e){ return false; } }
+  if (!webglOK()) { $("glWarn").hidden = false; }
+
+  function buildScene(o){
+    const view = $("view");
+    if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    view.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe9e5dc);
+    const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85, metalness: 0 });
+    const W = 3.6, D = 4.4, HR = 2.8, zBack = 1.1, zFront = zBack - D;   // oda; bakış noktası z=0
+    const seat = o.oturak / 100, eye = o.goz / 100;
+
+    // oda
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M(0x8c6d4f));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, (zBack + zFront) / 2); floor.receiveShadow = true; scene.add(floor);
+    const wallM = M(0xeeeae2);
+    const wall = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallM); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); return m; };
+    wall(W, HR, 0, HR / 2, zFront, 0); wall(W, HR, 0, HR / 2, zBack, Math.PI);
+    wall(D, HR, -W / 2, HR / 2, (zBack + zFront) / 2, Math.PI / 2); wall(D, HR, W / 2, HR / 2, (zBack + zFront) / 2, -Math.PI / 2);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), wallM); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, HR, (zBack + zFront) / 2); scene.add(ceil);
+    // süpürgelik
+    const skM = M(0xd9d2c4);
+    [[W, 0, zFront + .005, 0], [D, -W / 2 + .005, (zBack + zFront) / 2, Math.PI / 2], [D, W / 2 - .005, (zBack + zFront) / 2, -Math.PI / 2]].forEach(([w, x, z, ry]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, .08), skM); m.position.set(x, .04, z); m.rotation.y = ry; scene.add(m); });
+    // pencere (ön duvar) ve kapı (sol duvar): ölçek ipucu
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.4), new THREE.MeshBasicMaterial({ color: 0xdfe9ef }));
+    win.position.set(.35, 1.65, zFront + .01); scene.add(win);
+    const frM = M(0xffffff);
+    [[1.38, .05, .35, 2.37], [1.38, .05, .35, .93], [.05, 1.44, -.32, 1.65], [.05, 1.44, 1.02, 1.65], [.03, 1.4, .35, 1.65]].forEach(([w, h, x, y]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .04), frM); m.position.set(x, y, zFront + .02); scene.add(m); });
+    const door = new THREE.Mesh(new THREE.BoxGeometry(.04, 2.05, .85), M(0xcfc4b3)); door.position.set(-W / 2 + .02, 1.025, -1.6); scene.add(door);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(.025, 12, 8), M(0x8a8478)); knob.position.set(-W / 2 + .06, 1.0, -1.25); scene.add(knob);
+
+    // kendi bedenin: uyluklar ve baldırlar (oturak yüksekliğine göre)
+    const legM = M(0x5d6b78);
+    const thighR = .075, thighL = .40;
+    [-.11, .11].forEach(x => {
+      const th = new THREE.Mesh(new THREE.CapsuleGeometry(thighR, thighL, 6, 14), legM);
+      th.rotation.x = Math.PI / 2; th.position.set(x, seat + thighR, -.16); th.castShadow = th.receiveShadow = true; scene.add(th);
+      const knee = -.16 - thighL / 2;
+      const shinLen = Math.max(.05, seat + thighR - .06);
+      const sh = new THREE.Mesh(new THREE.CapsuleGeometry(.055, shinLen, 6, 12), legM);
+      sh.position.set(x, (seat + thighR) / 2 + .02, knee - .02); sh.castShadow = true; scene.add(sh);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(.10, .07, .25), M(0x2f2c28)); foot.position.set(x, .035, knee - .1); foot.castShadow = true; scene.add(foot);
+    });
+
+    // masa: üst yüzeyi h yüksekliğinde; ön kenarı bakış noktasından 28 cm ileride
+    const table = new THREE.Group(); scene.add(table);
+    const TW = 1.2, TD = .7, TT = .03, zEdge = -.28;
+    const woodM = M(0xd9bf94);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(TW, TT, TD), woodM); top.castShadow = top.receiveShadow = true; table.add(top);
+    const legs = [];
+    [[-TW / 2 + .04, zEdge - .04], [TW / 2 - .04, zEdge - .04], [-TW / 2 + .04, zEdge - TD + .04], [TW / 2 - .04, zEdge - TD + .04]].forEach(([x, z]) => {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(.04, 1, .04), M(0x7d6a55)); l.position.set(x, 0, z); l.castShadow = true; scene.add(l); legs.push(l); });
+    // kâğıt ve kalem
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(.21, .297), M(0xfbfbf8)); paper.rotation.x = -Math.PI / 2; paper.rotation.z = .08; paper.receiveShadow = true; table.add(paper);
+    const pen = new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .14, 10), M(0x223355)); pen.rotation.z = Math.PI / 2; pen.rotation.y = -.5; pen.castShadow = true; table.add(pen);
+
+    function setH(hcm){
+      const h = hcm / 100;
+      top.position.set(0, h - TT / 2, zEdge - TD / 2);
+      paper.position.set(-.02, h + .001, zEdge - .2); pen.position.set(.16, h + .006, zEdge - .2);
+      legs.forEach(l => { l.scale.y = Math.max(.01, h - TT); l.position.y = (h - TT) / 2; });
+    }
+
+    // ışık
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9c8f7c, .75));
+    const sun = new THREE.DirectionalLight(0xffffff, .65); sun.position.set(.8, 2.6, zFront + .9); sun.target.position.set(0, 0, -.5);
+    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: .5, far: 6 });
+    sun.shadow.bias = -.0005; scene.add(sun); scene.add(sun.target);
+
+    // kamera: senin göz hizan, 35° aşağı bakış, 70° dikey görüş açısı
+    const cam = new THREE.PerspectiveCamera(70, 4 / 3, .02, 20);
+    cam.position.set(0, eye, 0); cam.rotation.order = "YXZ"; cam.rotation.x = -35 * Math.PI / 180;
+
+    function resize(){ const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
+    function draw(){ renderer.render(scene, cam); }
+    window.addEventListener("resize", resize);
+    return { setH, resize, draw, renderer };
+  }
+
+  // ---------- sürgü ----------
+  const slider = $("slider"), thumb = $("thumb");
+  let curH = 70, onMove = null;
+  function placeThumb(){
+    const r = slider.clientHeight - 44; const f = (curH - H_MIN) / (H_MAX - H_MIN);
+    thumb.style.top = (22 + (1 - f) * r) + "px";
+  }
+  function setHeight(h, user){
+    curH = Math.min(H_MAX, Math.max(H_MIN, h));
+    placeThumb(); if (R) { R.setH(curH); R.draw(); }
+    if (user && onMove) onMove(curH);
+  }
+  function fromPointer(e){ const b = slider.getBoundingClientRect(); const f = 1 - (e.clientY - b.top - 22) / (b.height - 44); setHeight(H_MIN + Math.min(1, Math.max(0, f)) * (H_MAX - H_MIN), true); }
+  let dragging = false;
+  slider.addEventListener("pointerdown", e => { dragging = true; slider.setPointerCapture(e.pointerId); slider.focus(); fromPointer(e); });
+  slider.addEventListener("pointermove", e => { if (dragging) fromPointer(e); });
+  slider.addEventListener("pointerup", () => dragging = false);
+  slider.addEventListener("pointercancel", () => dragging = false);
+  slider.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const st = e.shiftKey ? 1.5 : .3; setHeight(curH + (e.key === "ArrowUp" ? st : -st), true); }
+  });
+  window.addEventListener("resize", placeThumb);
+
+  // ---------- akış ----------
+  $("b-start").onclick = () => {
+    if (!S) S = fresh();
+    save();
+    if (!S.olcu) return show("s-measure");
+    if (S.i >= S.plan.length) return show("s-end");
+    startTrials();
+  };
+
+  $("b-measure").onclick = () => {
+    const v = id => { const x = parseFloat(String($(id).value).replace(",", ".")); return isFinite(x) ? x : null; };
+    const o = { oturak: v("m-oturak"), dirsek: v("m-dirsek"), goz: v("m-goz"), boy: v("m-boy") };
+    const err = $("m-err");
+    if (o.oturak == null || o.dirsek == null || o.goz == null) { err.textContent = "Lütfen A, B ve C ölçülerinin üçünü de gir."; return; }
+    if (o.oturak < 25 || o.oturak > 80) { err.textContent = "Oturak yüksekliği (A) 25 ile 80 cm arasında olmalı. Yerden oturma yüzeyine ölçtüğünden emin misin?"; return; }
+    if (o.dirsek < o.oturak + 8 || o.dirsek > o.oturak + 45) { err.textContent = "Dirsek hizası (B) oturaktan 8–45 cm kadar yukarıda olmalı. Yerden ölçtüğünden emin misin?"; return; }
+    if (o.goz < o.dirsek + 25 || o.goz > o.dirsek + 85) { err.textContent = "Göz hizası (C) dirsekten 25–85 cm kadar yukarıda olmalı. Yerden ölçtüğünden emin misin?"; return; }
+    if (o.boy != null && (o.boy < 120 || o.boy > 220)) { err.textContent = "Boy 120–220 cm arasında olmalı (ya da boş bırak)."; return; }
+    err.textContent = ""; S.olcu = o; S.i = -1; save(); startTrials();
+  };
+
+  function startTrials(){
+    if (!R) { try { R = buildScene(S.olcu); } catch(e) { $("glWarn").hidden = false; show("s-intro"); return; } }
+    show("s-trial"); requestAnimationFrame(() => { R.resize(); placeThumb(); runTrial(); });
+  }
+
+  const meanOpt = () => { const v = S.sonuc.filter(s => s.tip === "opt").map(s => s.son); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : S.olcu.dirsek; };
+  const TXT = {
+    deneme: ["Önce bir deneme: sürgüyü yukarı aşağı kaydır, masanın nasıl hareket ettiğini gör.", "Rahatça dene. Hazır olunca “Burası”ya bas."],
+    opt: ["Bu masada bir mektup yazacaksın. Masayı sana en doğru gelen yüksekliğe getir.", "“Tamam, burası” dediğin yerde dur ve “Burası”ya bas."],
+    alt: ["Şimdi masayı yavaşça indir.", "“Bu masada artık yazamam” dediğin ilk noktada dur ve “Burası”ya bas."],
+    ust: ["Şimdi masayı yavaşça yükselt.", "“Bu masada artık yazamam” dediğin ilk noktada dur ve “Burası”ya bas."]
+  };
+
+  let T = null;   // o anki ayar
+  function runTrial(){
+    const practice = S.i < 0;
+    const p = practice ? { tip: "deneme" } : S.plan[S.i];
+    let bas;
+    if (practice) bas = rnd(55, 65);
+    else if (p.tip === "opt") bas = p.bas === "asagi" ? rnd(40, 48) : rnd(102, 110);
+    else bas = meanOpt() + (p.tip === "alt" ? rnd(0, 2) : rnd(-2, 0));
+    bas = r1(bas);
+    $("practiceTag").hidden = !practice;
+    $("instr").textContent = TXT[p.tip][0]; $("sub").textContent = TXT[p.tip][1];
+    $("count").textContent = practice ? "deneme" : (S.i + 1) + " / " + S.plan.length;
+    $("prog").style.width = practice ? "0%" : (S.i / S.plan.length * 100) + "%";
+    $("why").hidden = true; $("actions").hidden = false; $("b-here").disabled = true;
+    T = { tip: p.tip, bas: p.bas || null, start: bas, t0: performance.now(), iz: [[0, bas]], yol: 0 };
+    setHeight(bas, false);
+    onMove = h => {
+      const t = Math.round(performance.now() - T.t0);
+      const last = T.iz[T.iz.length - 1];
+      T.yol += Math.abs(h - last[1]);
+      if (t - last[0] >= 40 || Math.abs(h - last[1]) >= .5) T.iz.push([t, r1(h)]);
+      if (T.yol > 1) $("b-here").disabled = false;
+    };
+    setTimeout(() => slider.focus(), 50);
+  }
+
+  // yön değişimi sayısı (0,4 cm histerezis): aramanın gerilimi
+  function reversals(iz){
+    let dir = 0, ref = iz[0][1], n = 0;
+    for (const [, h] of iz) { const d = h - ref; if (Math.abs(d) < .4) continue; const s = Math.sign(d); if (dir && s !== dir) n++; dir = s; ref = h; }
+    return n;
+  }
+  // izi hücreye sığacak kadar seyrelt (en fazla ~70 nokta)
+  function packIz(iz){
+    let pts = iz; if (pts.length > 70) { const k = (pts.length - 1) / 69; pts = Array.from({ length: 70 }, (_, i) => pts[Math.round(i * k)]); }
+    return pts.map(([t, h]) => Math.round(t / 100) + ":" + h).join(" ");
+  }
+
+  $("b-here").onclick = () => {
+    const ms = Math.round(performance.now() - T.t0);
+    T.iz.push([ms, r1(curH)]);
+    onMove = null;
+    if (T.tip === "deneme") { S.i = 0; save(); return show("s-ready"); }
+    const rec = { sira: S.i + 1, tip: T.tip, bas: T.bas, start: T.start, son: r1(curH), ms, donus: reversals(T.iz), iz: packIz(T.iz), neden: "" };
+    S.sonuc.push(rec); save();
+    if (T.tip === "opt") { $("actions").hidden = true; $("why").hidden = false; $("whyText").value = ""; $("whyErr").textContent = ""; $("whyText").focus(); }
+    else nextTrial();
+  };
+  $("b-why").onclick = () => {
+    const t = $("whyText").value.trim();
+    if (t.replace(/\s/g, "").length < 3) { $("whyErr").textContent = "Lütfen birkaç kelimeyle yaz."; return; }
+    S.sonuc[S.sonuc.length - 1].neden = t.slice(0, 900); save(); nextTrial();
+  };
+  function nextTrial(){
+    S.i++; save();
+    if (S.i >= S.plan.length) { $("prog").style.width = "100%"; return show("s-end"); }
+    runTrial();
+  }
+  $("b-ready").onclick = () => { show("s-trial"); requestAnimationFrame(() => { R.resize(); placeThumb(); runTrial(); }); };
+
+  // resume: yarım test kaldığı yerden
+  // (S.i ayar sırasını tutar; deneme tamamlanmamışsa yeniden başlar)
+
+  // ---------- son sorular ----------
+  let pres = null;
+  $("presChips").querySelectorAll(".chip").forEach(c => { c.setAttribute("role", "radio"); c.setAttribute("aria-checked", "false");
+    c.onclick = () => { pres = c.dataset.v; $("presChips").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-checked", String(x === c))); }; });
+
+  function payload(){
+    const o = S.olcu, rows = [];
+    rows.push({ sira: -10, sol: "olcu", sag: "", secilen: "", ms: 0, neden: JSON.stringify(o) });
+    rows.push({ sira: -11, sol: "yerlesme", sag: String(pres), secilen: "", ms: 0, neden: "" });
+    if ($("note").value.trim()) rows.push({ sira: -12, sol: "not", sag: "", secilen: "", ms: 0, neden: $("note").value.trim().slice(0, 900) });
+    S.sonuc.forEach(r => {
+      rows.push({ sira: r.sira, sol: r.tip + (r.bas ? "-" + r.bas : ""), sag: String(r.start), secilen: String(r.son), ms: r.ms, neden: r.neden });
+      rows.push({ sira: 100 + r.sira, sol: "iz", sag: String(r.donus), secilen: "", ms: r.ms, neden: r.iz });
+    });
+    return { id: S.id, grup: $("yas").value, cinsiyet: $("cins").value, boy: o.boy, el: null,
+      sure: Math.round((Date.now() - S.t0) / 1000), cihaz: (/Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "masaustu") + " " + innerWidth + "x" + innerHeight, cevaplar: rows };
+  }
+
+  $("b-send").onclick = async () => {
+    if (!pres) { $("endErr").textContent = "Lütfen ilk soruyu cevapla."; return; }
+    if (!$("yas").value) { $("endErr").textContent = "Lütfen yaş aralığını seç."; return; }
+    $("endErr").textContent = "";
+    const p = payload(); window.__payload = p;
+    const ep = window.SIGMA_ENDPOINT;
+    $("b-send").disabled = true; $("sendStatus").textContent = "Gönderiliyor…";
+    if (TEST || !ep) {
+      console.log("TEST modu, gönderilmedi:", p);
+      $("doneMsg").textContent = TEST ? "Test modu: cevaplar gönderilmedi." : "Kayıt adresi tanımlı değil; cevaplarını dosya olarak indirebilirsin.";
+      $("dlBox").hidden = false; S.sent = true; save(); return show("s-done");
+    }
+    try {
+      await fetch(ep, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p) });
+      S.sent = true; save(); show("s-done");
+    } catch(e) {
+      $("sendStatus").textContent = "Gönderilemedi. İnternet bağlantını kontrol edip tekrar dener misin?"; $("b-send").disabled = false;
+      $("dlBox").hidden = false;
+    }
+  };
+  $("b-dl").onclick = () => {
+    const blob = new Blob([JSON.stringify(window.__payload || payload(), null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kavrayis-cevaplarim.json"; document.body.appendChild(a); a.click(); a.remove();
+  };
+})();
+</script>
+</body>
+</html>
