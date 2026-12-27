@@ -71,7 +71,9 @@
 <!-- 2. yerleşme -->
 <section class="screen narrow" id="s-settle">
   <h2>Önce bir an</h2>
-  <p>Görüntüler bir odada, bir masaya oturmuş birinin gözünden. Her görüntüye birkaç saniye bak, sonra beş kısa soruyu ilk aklına gelene göre işaretle.</p>
+  <img src="img/ortak.jpg" alt="Bir oda: arkada pencere, önde bir masa, masanın yanında bir sandalye, masanın üstünde bir fincan" style="display:block;width:100%;max-width:640px;border-radius:14px;margin:4px 0 16px">
+  <p>Bu senin odan. Odada bir sandalyede oturuyorsun; karşında bir masa ve onun yanında bir sandalye var. Görüntüler hep senin oturduğun yerden.</p>
+  <p>Birazdan bu odayı farklı görüntülerde göreceksin. Her görüntüye birkaç saniye bak, sonra birkaç kısa soruyu ilk aklına gelene göre işaretle.</p>
   <p class="muted">Doğru ya da yanlış cevap yok. Seçeneklerden hiçbiri uymuyorsa “Başka”yı seçip kendi kelimelerinle yazabilirsin.</p>
   <button class="btn" id="b-go">Görüntülere geç</button>
 </section>
@@ -80,7 +82,7 @@
 <section class="screen" id="s-tell">
   <div class="top"><div class="bar"><i id="bar"></i></div><div class="count" id="count">1 / 11</div></div>
   <div class="stage">
-    <img id="img" alt="Bir odanın içinden görüntü: zemin, duvarlar ve bir masa">
+    <img id="img" alt="Bir odanın içinden görüntü: pencere, bir masa ve yanında bir sandalye">
     <div id="qs"></div>
   </div>
 </section>
@@ -146,7 +148,7 @@
   ALL.forEach(n => { const im = new Image(); im.src = "img/" + n + ".jpg"; });
 
   const S = { id: "A-" + Math.random().toString(36).slice(2, 10), t0: Date.now(), order: [], i: 0, tShow: 0, tells: {}, reads: {}, ans: {} };
-  for (let a = [...ALL], k = a.length; k; ) { const j = Math.floor(Math.random() * k--); [a[k], a[j]] = [a[j], a[k]]; S.order = a; }
+  { const a = ALL.filter(n => n !== "ortak"); for (let k = a.length; k; ) { const j = Math.floor(Math.random() * k--); [a[k], a[j]] = [a[j], a[k]]; } S.order = ["ortak", ...a]; }   // ortak sahne hep ilk: diğerleri ona göre
   if (/Mobi|Android|iPhone/i.test(navigator.userAgent)) $("phone").hidden = false;
 
   const show = sid => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === sid)); scrollTo(0, 0); };
@@ -157,11 +159,11 @@
 
   // her görselde beş soru; seçenek sırası her görselde karışır ("Başka", "Emin değilim", "Hiçbir şey yapamazdım" sonda kalır)
   const Q = [
-    { k: "d", q: "Bu görüntüde bir şey değişmiş gibi geldi mi? Ne değişti?", o: [["hicbir","Hiçbir şey"],["masa","Masa"],["oda","Oda"],["ben","Ben"]], tail: [["emin","Emin değilim"]] },
-    { k: "k", q: "Bu sahnede kendini nerede buluyorsun?", o: [["basinda","Masanın başında oturuyorum"],["altinda","Masanın altındayım"],["ustunde","Masanın üstündeyim, yukarıdayım"],["uzakta","Masadan uzaktayım"]], tail: [["baska","Başka"]] },
-    { k: "h", q: "Bu masa sana neyi hatırlattı?", o: [["benim","Benim masam"],["cocuk","Bir çocuk masası"],["oyuncak","Bir oyuncak, maket"],["dev","Bir devin masası"],["zemin","Bir zemin, platform"],["cati","Bir çatı, yapı"]], tail: [["baska","Başka"]] },
+    { k: "d", q: "İlk gördüğün odaya göre burada ne farklı geldi?", o: [["hicbir","Hiçbir şey"],["masa","Masa"],["oda","Oda"],["ben","Ben, kendimi farklı hissediyorum"]], tail: [["emin","Emin değilim"]] },
+    { k: "k", q: "Bu sahnede kendini nerede buluyorsun?", o: [["basinda","Masanın başında oturuyorum"],["yaninda","Masanın yanındayım, dibindeyim"],["altinda","Masanın altındayım"],["ustunde","Masanın üstündeyim, yukarıdayım"],["uzakta","Masadan uzaktayım"]], tail: [["baska","Başka"]] },
+    { k: "h", q: "Bu masa sana neyi hatırlattı?", o: [["benim","Benim masam"],["kucuk","Küçük bir masa, sehpa"],["cocukken","Çocukken oturduğum bir masa"],["oyuncak","Bir oyuncak, maket"],["dev","Bir devin masası"],["zemin","Bir zemin, platform"],["cati","Bir çatı, yapı"]], tail: [["baska","Başka"]] },
     { k: "e", q: "Bu masada ne yapabilirdin? (birden fazla seçebilirsin)", multi: true, o: [["otur","Oturup çalışırdım"],["ayakta","Ayakta kullanırdım"],["altina","Altına girerdim"],["ustune","Üstüne çıkardım"],["elime","Elime alırdım"]], tail: [["hicbiri","Hiçbir şey yapamazdım"]] },
-    { k: "f", q: "Görüntüde ilk neye dikkat ettin?", o: [["masa","Masa"],["fincan","Fincan"],["oda","Oda"],["pencere","Pencere"],["zemin","Zemin"],["konum","Kendi konumum"]], tail: [] }
+    { k: "f", q: "Görüntüde ilk neye dikkat ettin?", o: [["masa","Masa"],["sandalye","Sandalye"],["fincan","Fincan"],["oda","Oda"],["pencere","Pencere"],["zemin","Zemin"],["konum","Kendi konumum"]], tail: [] }
   ];
   const LBL = Object.fromEntries(Q.map(x => [x.k, Object.fromEntries([...x.o, ...x.tail])]));
   const shuffle = a => { a = [...a]; for (let k = a.length; k; ) { const j = Math.floor(Math.random() * k--); [a[k], a[j]] = [a[j], a[k]]; } return a; };
@@ -174,6 +176,7 @@
     cur = { d: null, k: null, h: null, e: [], f: null, other: {} };
     const box = $("qs"); box.innerHTML = "";
     Q.forEach(x => {
+      if (x.k === "d" && n === "ortak") { cur.d = "ref"; return; }   // çapa görselde karşılaştırma sorusu yok
       const w = document.createElement("div"); w.className = "qq";
       w.innerHTML = `<p class="q2">${x.q}</p><div class="chips" role="group" aria-label="${x.q}"></div>`;
       const ch = w.querySelector(".chips");

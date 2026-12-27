@@ -20,7 +20,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color("#d9d4cc");
 const RW = 3.6, RD = 4.4, RH = 2.8;          // oda
 const TW = 0.80, TD = 0.60, TH = 0.75;       // masa
 const EYE = 1.20, CAMZ = 1.20;               // göz yüksekliği, kameranın z konumu
-const TZ = CAMZ - 0.80;                      // masa merkezi kameranın 80 cm önünde (ortak sahnede ön kenar 50 cm önde)
+const TZ = CAMZ - 1.30;                      // masa merkezi kameranın 1,30 m önünde: kişi odada bir sandalyede oturuyor, masa karşısında
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
 function planks() {
@@ -59,8 +59,8 @@ const skM = mat("#ece6dc");
 // pencere (arka duvar)
 const winG = new THREE.Group(); world.add(winG);
 const frameM = mat("#d8d2c8"), glassM = new THREE.MeshBasicMaterial({ color: "#eef4fa" });
-const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), glassM); glass.position.set(-0.35, 1.75, -RD / 2 + 0.01); winG.add(glass);
-[[1.42, 0.07, -0.35, 2.28], [1.42, 0.07, -0.35, 1.22], [0.07, 1.1, -1.03, 1.75], [0.07, 1.1, 0.33, 1.75], [0.05, 1.0, -0.35, 1.75]].forEach(([w, h, x, y]) => {
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), glassM); glass.position.set(-0.35, 1.35, -RD / 2 + 0.01); winG.add(glass);
+[[1.42, 0.07, -0.35, 1.88], [1.42, 0.07, -0.35, 0.82], [0.07, 1.1, -1.03, 1.35], [0.07, 1.1, 0.33, 1.35], [0.05, 1.0, -0.35, 1.35]].forEach(([w, h, x, y]) => {
   const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), frameM); f.position.set(x, y, -RD / 2 + 0.02); winG.add(f);
 });
 // masa (orijin: masanın zemindeki merkezi)
@@ -82,6 +82,16 @@ const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.040, 40), mat("#7a5232"
 const handle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 12, 24, Math.PI * 1.3), mat("#b9b8b4", { roughness: 0.4 }));
 handle.position.set(0.046, 0.012 + 0.045, 0); handle.rotation.z = -Math.PI * 0.65; handle.castShadow = true; cup.add(handle);
 const CUP_OFF = new THREE.Vector3(0.13, 0, 0.02);   // masa merkezine göre
+// sandalye (orijin: oturağın zemindeki merkezi), yüzü masaya dönük; boyu herkesin bedeninden bildiği bir ölçü
+const chair = new THREE.Group();
+const chM = mat("#7c8b83", { roughness: 0.7 }), chL = mat("#5d4a3b");
+const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.42), chM); seat.position.y = 0.45; seat.castShadow = true; chair.add(seat);
+const back = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.38, 0.42), chM); back.position.set(-0.195, 0.67, 0); back.castShadow = true; chair.add(back);
+[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.45, 0.03), chL); l.position.set(sx * 0.18, 0.225, sz * 0.18); l.castShadow = true; chair.add(l);
+});
+const CHAIR_GAP = 0.08;                             // masa kenarı ile oturak arasındaki boşluk
+world.add(chair);
 world.add(cup);
 
 // --- koşullar
@@ -89,10 +99,12 @@ if (MOD === "magritte") {
   // yalnızca masa ölçek değiştirir; fincan gerçek boyunda, masanın üstünde kalır
   // masa merkezi her ölçekte aynı yerde kalır, masa merkezi etrafında büyür/küçülür
   table.scale.setScalar(S);
+  chair.position.set(-(TW * S / 2) - CHAIR_GAP - 0.21, 0, table.position.z);   // sandalye gerçek boyunda, masanın yanında
   cup.position.set(table.position.x + CUP_OFF.x * S, TH * S, table.position.z + CUP_OFF.z * S);
 } else {
   // gulliver: bütün dünya (oda, masa, fincan) kameranın zemindeki noktası etrafında birlikte ölçeklenir
   cup.position.set(table.position.x + CUP_OFF.x, TH, table.position.z + CUP_OFF.z);
+  chair.position.set(-(TW / 2) - CHAIR_GAP - 0.21, 0, table.position.z);         // sandalye de dünyayla birlikte ölçeklenir
   world.position.set(0, 0, CAMZ); world.children.forEach(o => o.position.z -= CAMZ);
   world.scale.setScalar(S);
 }
@@ -106,11 +118,11 @@ lightRig.add(sun); lightRig.add(sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 const sc = sun.shadow.camera; sc.left = -3; sc.right = 3; sc.top = 3; sc.bottom = -3; sc.near = 0.1; sc.far = 10; sun.shadow.bias = -0.0005;
 
-// --- kamera: oturan birinin gözü, 60° dikey görüş
-const cam = new THREE.PerspectiveCamera(60, W / H, 0.02, 40);
+// --- kamera: oturan birinin gözü, 62° dikey görüş
+const cam = new THREE.PerspectiveCamera(62, W / H, 0.02, 40);
 cam.position.set(0, EYE, CAMZ); cam.rotation.order = "YXZ";
-// bakış her görselde aynı: 38° aşağı (baş duruşu sabit, değişen yalnızca ölçek)
-cam.rotation.x = -38 * Math.PI / 180;
+// bakış her görselde aynı: 22° aşağı (baş duruşu sabit, değişen yalnızca ölçek)
+cam.rotation.x = -22 * Math.PI / 180;
 r.render(scene, cam);
 window.__done = true;
 </script>
