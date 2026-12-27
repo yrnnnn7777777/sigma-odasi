@@ -59,6 +59,11 @@
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
   .chip{font:14px ui-sans-serif,system-ui,sans-serif;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
   .chip[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .reads{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0 6px}
+  .readc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .readc p{font:600 13px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin:0 0 4px}
+  .readc svg{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+  @media (max-width:640px){ .reads{grid-template-columns:1fr} }
   label.f{display:block;font:500 14px ui-sans-serif,system-ui,sans-serif;margin:18px 0 6px}
   .status{font:14px ui-sans-serif,system-ui,sans-serif;color:var(--ink2);margin-top:12px}
   @media (max-width:640px){ .stage{grid-template-columns:1fr 64px} #slider{width:48px} }
@@ -75,7 +80,7 @@
     <ul class="plain ui muted" style="font-size:15px">
       <li>Test 18 yaş ve üzeri katılımcılar içindir.</li>
       <li><strong>Başlamadan önce bir şerit metre ya da cetvel ve oturduğun bir sandalye gerekiyor.</strong> İlk adımda üç ölçü alacaksın; yanında biri varsa yardım istemek işi kolaylaştırır.</li>
-      <li>Toplam yaklaşık 7 dakika sürer: ölçüler, bir deneme ve 8 kısa ayar.</li>
+      <li>Toplam yaklaşık 8 dakika sürer: ölçüler, bir deneme, 8 kısa ayar ve sonunda kendi izine kısa bir bakış.</li>
       <li>Büyük ekranda daha iyi çalışır; mümkünse bilgisayardan katıl.</li>
       <li>Ad, e-posta gibi kimlik bilgisi istenmiyor. Cevaplar yalnızca bu çalışmada kullanılacak. İstediğin an sekmeyi kapatarak bırakabilirsin.</li>
     </ul>
@@ -171,6 +176,20 @@
     <p>Şimdi 8 ayar yapacaksın. İlk dördünde masayı sana en doğru gelen yüksekliğe getireceksin; masa her seferinde farklı bir yerden başlayacak. Son dördünde masayı “artık yazamam” dediğin sınıra kadar indirip kaldıracaksın.</p>
     <p>Her seferinde kendini yine o sandalyede, kâğıdın başında düşün.</p>
     <button class="btn" id="b-ready">Başla</button>
+  </section>
+
+  <!-- 3c. İz okuma -->
+  <section class="screen" id="s-read" style="max-width:1000px">
+    <h2>Son adım: kendi izine bak</h2>
+    <p>Aşağıda, masayı “en doğru” yüksekliğe getirdiğin dört ayarda sürgünün nasıl hareket ettiği görünüyor. Çizgi yükseldikçe masa yükseliyor; sağa doğru zaman ilerliyor.</p>
+    <p><strong>İzlerinde dikkatini çeken bir ana tıkla:</strong> duraksadığın, aşıp geri döndüğün ya da birden durduğun bir yer. Sonra o anda ne olduğunu kısaca yaz.</p>
+    <div class="reads" id="reads"></div>
+    <div class="why" id="readBox" hidden>
+      <p class="ui" style="font-size:15px;margin-bottom:8px"><strong>Bu anda ne oldu?</strong> <span class="muted" id="readWhich"></span></p>
+      <textarea id="readText" aria-label="Bu anda ne oldu"></textarea>
+    </div>
+    <p class="err" id="readErr" role="alert"></p>
+    <div class="actions" style="justify-content:flex-start"><button class="btn" id="b-read">Devam</button></div>
   </section>
 
   <!-- 4. Son sorular -->
@@ -347,7 +366,7 @@
     if (!S) S = fresh();
     save();
     if (!S.olcu) return show("s-measure");
-    if (S.i >= S.plan.length) return show("s-end");
+    if (S.i >= S.plan.length) { if (!S.okuma) { show("s-read"); return renderRead(); } return show("s-end"); }
     startTrials();
   };
 
@@ -431,13 +450,53 @@
   };
   function nextTrial(){
     S.i++; save();
-    if (S.i >= S.plan.length) { $("prog").style.width = "100%"; return show("s-end"); }
+    if (S.i >= S.plan.length) { $("prog").style.width = "100%"; show("s-read"); return renderRead(); }
     runTrial();
   }
   $("b-ready").onclick = () => { show("s-trial"); requestAnimationFrame(() => { R.resize(); placeThumb(); runTrial(); }); };
 
   // resume: yarım test kaldığı yerden
   // (S.i ayar sırasını tutar; deneme tamamlanmamışsa yeniden başlar)
+
+
+  // ---------- iz okuma ----------
+  const unpackIz = str => String(str || "").split(" ").filter(Boolean).map(x => { const [t, h] = x.split(":"); return [Number(t) * 100, Number(h)]; });
+  let pick = null;
+  function renderRead(){
+    const box = $("reads"); box.innerHTML = ""; pick = null; $("readBox").hidden = true; $("readErr").textContent = "";
+    const opts = S.sonuc.filter(r => r.tip === "opt");
+    const W = 440, H = 200, L = 10, R = 10, T = 12, B = 22;
+    opts.forEach((r, k) => {
+      const iz = unpackIz(r.iz); if (iz.length < 2) return;
+      const tMax = Math.max(iz[iz.length - 1][0], 1);
+      const hs = iz.map(p => p[1]); const lo = Math.min(...hs) - 3, hi = Math.max(...hs) + 3;
+      const X = t => L + t / tMax * (W - L - R), Y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
+      const card = document.createElement("div"); card.className = "readc";
+      card.innerHTML = `<p>${k + 1}. ayar · masa ${r.bas === "asagi" ? "aşağıdan" : "yukarıdan"} başladı · ${(r.ms / 1000).toFixed(1)} sn</p>
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${k + 1}. ayarın izi">
+        <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#ccc"/>
+        <polyline fill="none" stroke="#2f5d50" stroke-width="2.5" stroke-linejoin="round" points="${iz.map(([t, h]) => X(t).toFixed(1) + "," + Y(h).toFixed(1)).join(" ")}"/>
+        <circle class="mk" r="7" fill="#c46a2f" stroke="#fff" stroke-width="2" style="display:none"/>
+        <text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="12" fill="#6b665d" font-family="system-ui,sans-serif">zaman →</text></svg>`;
+      box.appendChild(card);
+      const svg = card.querySelector("svg");
+      svg.addEventListener("click", e => {
+        const b = svg.getBoundingClientRect(); const x = (e.clientX - b.left) / b.width * W;
+        let best = iz[0], bd = 1e9; iz.forEach(p => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; best = p; } });
+        box.querySelectorAll(".mk").forEach(m => m.style.display = "none");
+        const mk = svg.querySelector(".mk"); mk.setAttribute("cx", X(best[0])); mk.setAttribute("cy", Y(best[1])); mk.style.display = "";
+        pick = { sira: r.sira, t: Math.round(best[0]), h: best[1] };
+        $("readWhich").textContent = `(${k + 1}. ayar, ${(best[0] / 1000).toFixed(1)}. saniye)`;
+        $("readBox").hidden = false; $("readErr").textContent = ""; $("readText").focus();
+      });
+    });
+  }
+  $("b-read").onclick = () => {
+    if (!pick) { $("readErr").textContent = "Lütfen izlerden birinde bir ana tıkla."; return; }
+    const t = $("readText").value.trim();
+    if (t.replace(/\s/g, "").length < 3) { $("readErr").textContent = "Lütfen o anda ne olduğunu birkaç kelimeyle yaz."; return; }
+    S.okuma = { ...pick, metin: t.slice(0, 900) }; save(); show("s-end");
+  };
 
   // ---------- son sorular ----------
   let pres = null;
@@ -448,6 +507,7 @@
     const o = S.olcu, rows = [];
     rows.push({ sira: -10, sol: "olcu", sag: "", secilen: "", ms: 0, neden: JSON.stringify(o) });
     rows.push({ sira: -11, sol: "yerlesme", sag: String(pres), secilen: "", ms: 0, neden: "" });
+    if (S.okuma) rows.push({ sira: -13, sol: "iz-okuma", sag: String(S.okuma.sira), secilen: S.okuma.t + ":" + S.okuma.h, ms: S.okuma.t, neden: S.okuma.metin });
     if ($("note").value.trim()) rows.push({ sira: -12, sol: "not", sag: "", secilen: "", ms: 0, neden: $("note").value.trim().slice(0, 900) });
     S.sonuc.forEach(r => {
       rows.push({ sira: r.sira, sol: r.tip + (r.bas ? "-" + r.bas : ""), sag: String(r.start), secilen: String(r.son), ms: r.ms, neden: r.neden });

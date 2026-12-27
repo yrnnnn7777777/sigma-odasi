@@ -65,7 +65,8 @@
         return { sira: Number(c.sira), tip: String(c.sol), start: Number(c.sag), son: Number(c.secilen), ms: Number(c.sure_ms), neden: c.neden || "", donus: izRow ? Number(izRow.sag) : NaN, iz };
       }).sort((a, b) => a.sira - b.sira);
       return { id, yas: p.grup, cins: p.cinsiyet, sure: Number(p.sure_sn), olcu, trials,
-        yerlesme: get(-11) ? Number(get(-11).sag) : NaN, not: get(-12) ? get(-12).neden : "" };
+        yerlesme: get(-11) ? Number(get(-11).sag) : NaN, not: get(-12) ? get(-12).neden : "",
+        okuma: get(-13) ? { sira: Number(get(-13).sag), t: Number(String(get(-13).secilen).split(":")[0]) / 1000, h: Number(String(get(-13).secilen).split(":")[1]), metin: get(-13).neden || "" } : null };
     }).filter(x => x.olcu && x.trials.length);
   }
 
@@ -85,7 +86,9 @@
         return { sira: i + 1, tip, start: +start.toFixed(1), son: +goal.toFixed(1), ms: Math.round(t * 1000 + 600), donus: Math.round(rnd(1, 6)), iz,
           neden: tip.startsWith("opt") ? ["Kollarım rahat dursun istedim.", "Kâğıda yukarıdan bakabildiğim yerde durdum.", "Dizlerim sığsın diye biraz kaldırdım."][k % 3] : "" };
       });
-      ppl.push({ id: "K-demo" + k, yas: "25-34", cins: "", sure: 380, olcu: { oturak, dirsek, goz, boy: null }, trials, yerlesme: Math.round(rnd(2, 5)), not: "" });
+      const tr0 = trials[1], pt = tr0.iz[Math.min(6, tr0.iz.length - 1)];
+      ppl.push({ id: "K-demo" + k, yas: "25-34", cins: "", sure: 380, olcu: { oturak, dirsek, goz, boy: null }, trials, yerlesme: Math.round(rnd(2, 5)), not: "",
+        okuma: { sira: 2, t: pt[0], h: pt[1], metin: ["Burada fazla indirdim, dizlerim sıkıştı gibi geldi, geri aldım.", "Kâğıda yakın olmak istedim ama kollarım kalktı.", "Birden ‘tamam’ dedim, düşünmeden durdum."][k % 3] } });
     }
     return ppl;
   }
@@ -166,6 +169,7 @@
       const dash = t.tip.startsWith("opt") ? "" : ' stroke-dasharray="2 3"';
       s += `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"${dash} points="${t.iz.map(([a, b]) => X(a).toFixed(1) + "," + Y(b).toFixed(1)).join(" ")}" data-tip="${esc(t.tip)} · ${f1(t.start)} → ${f1(t.son)} cm · ${f1(t.ms / 1000)} sn · ${t.donus} yön değişimi"/>`;
     });
+    if (d.okuma && isFinite(d.okuma.t)) s += `<circle cx="${X(d.okuma.t)}" cy="${Y(d.okuma.h)}" r="6" fill="none" stroke="#1d1b18" stroke-width="2.5" data-tip="${esc(d.lab)} kendi izinde bu anı seçti: “${esc(d.okuma.metin)}”"/>`;
     s += `<text x="${W - Rm}" y="${H - 6}" text-anchor="end">saniye</text></svg>`;
     return s;
   }
@@ -202,6 +206,8 @@
     const quotes = D.flatMap(d => d.trials.filter(t => t.neden).map(t => `<div class="quote">“${esc(t.neden)}” <span class="muted">— ${d.lab}, π ${f2(t.son / d.olcu.dirsek)}</span></div>`));
     const notes = D.filter(d => d.not).map(d => `<div class="quote">“${esc(d.not)}” <span class="muted">— ${d.lab}</span></div>`);
     h += `<h2>Betimlemeler: “Neden burada durdun?”</h2><div class="card">${quotes.join("") || "<p class='muted'>Henüz yok.</p>"}</div>`;
+    const reads = D.filter(d => d.okuma).map(d => `<div class="quote">“${esc(d.okuma.metin)}” <span class="muted">— ${d.lab}, ${d.okuma.sira}. ayar, ${f1(d.okuma.t)}. sn, ${f1(d.okuma.h)} cm</span></div>`);
+    h += `<h2>İz okuma: “Bu anda ne oldu?”</h2><p class="muted">Katılımcının testin sonunda kendi izinde seçtiği an (ayar izleri grafiğinde siyah halka) ve onu nasıl anlattığı.</p><div class="card">${reads.join("") || "<p class='muted'>Henüz yok.</p>"}</div>`;
     if (notes.length) h += `<h2>Son not</h2><div class="card">${notes.join("")}</div>`;
     h += `<p style="margin-top:20px"><button class="btn" id="csv">Ayarları CSV olarak indir</button></p>`;
     $("out").innerHTML = h; bindTips($("out"));
