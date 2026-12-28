@@ -32,7 +32,9 @@ function doPost(e) {
     const c = sheet_(SHEET_C, ['katilimci', 'sira', 'sol', 'sag', 'secilen', 'sure_ms', 'neden']);
     const rows = (d.cevaplar || []).map(a => [safe_(d.id), Number(a.sira), safe_(a.sol), safe_(a.sag),
                                              safe_(a.secilen), Number(a.ms), safe_(a.neden || '')]);
-    if (rows.length) c.getRange(c.getLastRow() + 1, 1, rows.length, 7).setValues(rows);
+    // her yeni katılımcıdan önce 2 boş satır: katılımcılar birbirine karışmasın
+    const start = c.getLastRow() > 1 ? c.getLastRow() + 3 : c.getLastRow() + 1;
+    if (rows.length) c.getRange(start, 1, rows.length, 7).setValues(rows);
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
       .setMimeType(ContentService.MimeType.JSON);
   } finally {
