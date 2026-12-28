@@ -77,6 +77,7 @@
   <h2>Önce bir an</h2>
   <img src="img/ortak.jpg" alt="Bir oda: arkada pencere, önde bir masa, masanın yanında bir sandalye, masanın üstünde bir fincan" style="display:block;width:100%;max-width:640px;border-radius:14px;margin:4px 0 16px">
   <p>Bu senin odan. Odada bir sandalyede oturuyorsun; karşında bir masa ve onun yanında bir sandalye var. Görüntüler hep senin oturduğun yerden.</p>
+  <div id="plan0" style="margin:0 0 14px"></div>
   <p>Birazdan bu odayı farklı görüntülerde göreceksin. Her görüntüye birkaç saniye bak, sonra birkaç kısa soruyu ilk aklına gelene göre işaretle.</p>
   <p class="muted">Doğru ya da yanlış cevap yok. Seçeneklerden hiçbiri uymuyorsa “Başka”yı seçip kendi kelimelerinle yazabilirsin.</p>
   <button class="btn" id="b-go">Görüntülere geç</button>
@@ -165,16 +166,34 @@
   const show = sid => { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === sid)); scrollTo(0, 0); };
   const words = t => t.replace(/\s/g, "").length;
 
-  $("b-start").onclick = () => { if (!$("grup").value) { $("e-intro").textContent = "Lütfen yaş aralığını seç."; return; } show("s-settle"); };
+  $("b-start").onclick = () => { if (!$("grup").value) { $("e-intro").textContent = "Lütfen yaş aralığını seç."; return; } $("plan0").innerHTML = "<p class=\"muted\" style=\"margin:0 0 6px\">Odanın üstten görünüşü:</p>" + planSVG(230); show("s-settle"); };
   $("b-go").onclick = () => { show("s-tell"); tell(); };
 
+
+  // odanın üstten planı: kişinin nerede oturduğunu, arkasında ne olduğunu gösterir
+  function planSVG(w) {
+    const k = 34, P = 14, W = 3.6 * k + 2 * P, H = 4.4 * k + 2 * P;
+    const X = x => P + (x + 1.8) * k, Z = z => P + (z + 2.2) * k;
+    return `<svg viewBox="0 0 ${W} ${H + 18}" width="${w}" role="img" aria-label="Odanın üstten planı: üstte pencere, ortada masa ve yanında sandalye, altta masaya bakan sen; arkanda yaklaşık bir metre boşluk ve duvar var" style="display:block">
+      <rect x="${X(-1.8)}" y="${Z(-2.2)}" width="${3.6 * k}" height="${4.4 * k}" fill="#fff" stroke="#6b665d" stroke-width="2"/>
+      <line x1="${X(-1.0)}" x2="${X(0.3)}" y1="${Z(-2.2)}" y2="${Z(-2.2)}" stroke="#8fb3d9" stroke-width="5"/>
+      <text x="${X(-0.35)}" y="${Z(-2.2) + 14}" font-size="10" text-anchor="middle" fill="#6b665d" font-family="system-ui,sans-serif">pencere</text>
+      <rect x="${X(-0.4)}" y="${Z(-0.4)}" width="${0.8 * k}" height="${0.6 * k}" fill="#e2bd93" stroke="#8c6c50"/>
+      <text x="${X(0)}" y="${Z(-0.1) + 4}" font-size="10" text-anchor="middle" fill="#1d1b18" font-family="system-ui,sans-serif">masa</text>
+      <rect x="${X(-0.9)}" y="${Z(-0.31)}" width="${0.42 * k}" height="${0.42 * k}" fill="#7c8b83"/>
+      <path d="M ${X(0)} ${Z(1.2)} L ${X(-0.75)} ${Z(-0.15)} L ${X(0.75)} ${Z(-0.15)} Z" fill="#2f5d50" opacity=".12"/>
+      <circle cx="${X(0)}" cy="${Z(1.2)}" r="7" fill="#2f5d50"/>
+      <text x="${X(0)}" y="${Z(1.2) + 22}" font-size="11" font-weight="600" text-anchor="middle" fill="#2f5d50" font-family="system-ui,sans-serif">sen (oturuyorsun)</text>
+      <text x="${W / 2}" y="${H + 14}" font-size="10" text-anchor="middle" fill="#6b665d" font-family="system-ui,sans-serif">arkanda duvar, yaklaşık 1 m</text>
+    </svg>`;
+  }
   // her görselde beş soru; seçenek sırası her görselde karışır ("Başka", "Emin değilim", "Hiçbir şey yapamazdım" sonda kalır)
   const Q = [
-    { k: "d", q: "İlk gördüğün odaya göre burada ne farklı geldi?", o: [["hicbir","Hiçbir şey"],["masa","Masa"],["oda","Oda"],["ben","Ben, kendimi farklı hissediyorum"]], tail: [["emin","Emin değilim"]] },
-    { k: "k", q: "Bu sahnede kendini nerede buluyorsun?", o: [["basinda","Masanın başında oturuyorum"],["yaninda","Masanın yanındayım, dibindeyim"],["altinda","Masanın altındayım"],["ustunde","Masanın üstündeyim, yukarıdayım"],["uzakta","Masadan uzaktayım"]], tail: [["baska","Başka"]] },
-    { k: "h", q: "Bu masa sana neyi hatırlattı?", o: [["benim","Benim masam"],["kucuk","Küçük bir masa, sehpa"],["cocukken","Çocukken oturduğum bir masa"],["oyuncak","Bir oyuncak, maket"],["dev","Bir devin masası"],["zemin","Bir zemin, platform"],["cati","Bir çatı, yapı"]], tail: [["baska","Başka"]] },
-    { k: "e", q: "Bu masada ne yapabilirdin? (birden fazla seçebilirsin)", multi: true, o: [["otur","Oturup çalışırdım"],["ayakta","Ayakta kullanırdım"],["altina","Altına girerdim"],["ustune","Üstüne çıkardım"],["elime","Elime alırdım"]], tail: [["hicbiri","Hiçbir şey yapamazdım"]] },
-    { k: "f", q: "Görüntüde ilk neye dikkat ettin?", o: [["masa","Masa"],["sandalye","Sandalye"],["fincan","Fincan"],["oda","Oda"],["pencere","Pencere"],["zemin","Zemin"],["konum","Kendi konumum"]], tail: [] }
+    { k: "d", q: "İlk gördüğün odaya göre burada ne farklı geldi? (birden fazla seçebilirsin)", multi: true, only: ["hicbir","hepsi","emin"], o: [["masa","Masa"],["oda","Oda"],["ben","Ben, kendimi farklı hissediyorum"]], tail: [["hepsi","Her şey birlikte değişti"],["hicbir","Hiçbir şey"],["emin","Emin değilim"]] },
+    { k: "k", q: "Bu sahnede kendini nerede hissediyorsun?", plan: true, o: [["basinda","Masanın başında oturuyorum"],["yaninda","Masanın yanındayım, dibindeyim"],["altinda","Masanın altındayım"],["ustunde","Masanın üstündeyim, yukarıdayım"],["uzakta","Masadan uzaktayım"]], tail: [["baska","Başka"]] },
+    { k: "h", q: "Bu masa sana neyi hatırlattı? (birden fazla seçebilirsin)", multi: true, only: [], o: [["benim","Benim masam"],["kucuk","Küçük bir masa, sehpa"],["cocukken","Çocukken oturduğum bir masa"],["oyuncak","Bir oyuncak, maket"],["dev","Bir devin masası"],["zemin","Bir zemin, platform"],["cati","Bir çatı, yapı"]], tail: [["baska","Başka"]] },
+    { k: "e", q: "Bu masada ne yapabilirdin? (birden fazla seçebilirsin)", multi: true, only: ["hicbiri"], o: [["otur","Oturup çalışırdım"],["ayakta","Ayakta kullanırdım"],["altina","Altına girerdim"],["ustune","Üstüne çıkardım"],["elime","Elime alırdım"]], tail: [["hicbiri","Hiçbir şey yapamazdım"]] },
+    { k: "f", q: "Görüntüde ilk neye dikkat ettin? (birden fazla seçebilirsin)", multi: true, only: [], o: [["masa","Masa"],["sandalye","Sandalye"],["fincan","Fincan"],["oda","Oda"],["pencere","Pencere"],["zemin","Zemin"],["konum","Kendi konumum"]], tail: [] }
   ];
   const LBL = Object.fromEntries(Q.map(x => [x.k, Object.fromEntries([...x.o, ...x.tail])]));
   const shuffle = a => { a = [...a]; for (let k = a.length; k; ) { const j = Math.floor(Math.random() * k--); [a[k], a[j]] = [a[j], a[k]]; } return a; };
@@ -184,10 +203,10 @@
     $("img").src = "img/" + n + ".jpg";
     $("count").textContent = (S.i + 1) + " / " + S.order.length;
     $("bar").style.width = (100 * S.i / S.order.length) + "%";
-    cur = { d: null, b: null, k: null, h: null, e: [], s: null, f: null, other: {} };
+    cur = { d: [], b: null, k: null, h: [], e: [], s: null, f: [], other: {} };
     const box = $("qs"); box.innerHTML = "";
     Q.forEach(x => {
-      if (x.k === "d" && n === "ortak") { cur.d = "ref"; return; }   // çapa görselde karşılaştırma sorusu yok
+      if (x.k === "d" && n === "ortak") { cur.d = ["ref"]; return; }   // çapa görselde karşılaştırma sorusu yok
       const w = document.createElement("div"); w.className = "qq";
       w.innerHTML = `<p class="q2">${x.q}</p><div class="chips" role="group" aria-label="${x.q}"></div>`;
       const ch = w.querySelector(".chips");
@@ -195,9 +214,11 @@
         const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = l; b.dataset.v = v; b.setAttribute("aria-pressed", "false");
         b.onclick = () => {
           if (x.multi) {
-            if (v === "hicbiri") cur.e = cur.e.includes("hicbiri") ? [] : ["hicbiri"];
-            else { cur.e = cur.e.filter(z => z !== "hicbiri"); cur.e = cur.e.includes(v) ? cur.e.filter(z => z !== v) : [...cur.e, v]; }
-            ch.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", cur.e.includes(c.dataset.v) ? "true" : "false"));
+            const A = cur[x.k];
+            if (x.only.includes(v)) cur[x.k] = A.includes(v) ? [] : [v];   // "hiçbiri" gibi seçenekler tek başına seçilir
+            else { const B = A.filter(z => !x.only.includes(z)); cur[x.k] = B.includes(v) ? B.filter(z => z !== v) : [...B, v]; }
+            ch.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", cur[x.k].includes(c.dataset.v) ? "true" : "false"));
+            const inp = w.querySelector(".other"); if (inp) inp.hidden = !cur[x.k].includes("baska");
           } else {
             cur[x.k] = v; ch.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b ? "true" : "false"));
             const inp = w.querySelector(".other"); if (inp) inp.hidden = v !== "baska";
@@ -210,6 +231,7 @@
         const inp = document.createElement("input"); inp.className = "other"; inp.hidden = true; inp.placeholder = "Kendi kelimelerinle yaz"; inp.setAttribute("aria-label", x.q + " (başka)");
         inp.oninput = () => { cur.other[x.k] = inp.value.trim(); okTell(); }; w.appendChild(inp);
       }
+      if (x.plan) { const pl = document.createElement("details"); pl.innerHTML = `<summary class="muted" style="cursor:pointer;font-size:14px">İlk odanın planını göster (sen neredesin, arkanda ne var)</summary>` + planSVG(190); pl.style.margin = "8px 0 0"; w.appendChild(pl); }
       box.appendChild(w);
       if (x.k === "d") box.appendChild(sizeBlock());
       if (x.k === "e") box.appendChild(bodyBlock());
@@ -222,11 +244,12 @@
     S.tShow = Date.now(); scrollTo(0, 0);
   }
   // kendi boyunu hissetme: Barbie deneyinin sorusu
+  const fig = h => `<svg width="${h * 0.45}" height="${h}" viewBox="0 0 9 20" aria-hidden="true" style="vertical-align:bottom"><circle cx="4.5" cy="2.6" r="2.3" fill="#6b665d"/><path d="M1.5 6h6l-.6 6.5H8L7 20H5.2l-.7-6-.7 6H2L1 12.5h1.1z" fill="#6b665d"/></svg>`;
   function sizeBlock() {
     const w = document.createElement("div"); w.className = "qq";
-    w.innerHTML = `<p class="q2">Bu odada kendini nasıl hissediyorsun?</p>
-      <input type="range" min="0" max="100" value="50" class="sz" aria-label="Bu odada kendini nasıl hissediyorsun? Sol: küçülmüş gibiyim, orta: olağan boyumdayım, sağ: büyümüş gibiyim">
-      <div class="szl"><span>Küçülmüş gibiyim</span><span>Olağan boyumdayım</span><span>Büyümüş gibiyim</span></div>
+    w.innerHTML = `<p class="q2">Masayı değil, kendini düşün: bu odada sen nasıl bir boydasın?</p>
+      <input type="range" min="0" max="100" value="50" class="sz" aria-label="Masayı değil kendini düşün: bu odada sen nasıl bir boydasın? Sol: ben küçüldüm, orta: olağan boyumdayım, sağ: ben büyüdüm">
+      <div class="szl"><span>${fig(14)} Ben küçüldüm</span><span>${fig(22)} Olağan boyumdayım</span><span>Ben büyüdüm ${fig(32)}</span></div>
       <p class="help szh">Kaydırıcıyı hiç oynatmasan bile bir kez dokun.</p>`;
     const inp = w.querySelector("input");
     const set = () => { cur.b = Number(inp.value); w.querySelector(".szh").textContent = ""; okTell(); };
@@ -274,12 +297,15 @@
     return w;
   }
   function okTell() {
-    const need = ["d", "k", "h", "f"].every(k => cur[k] && (cur[k] !== "baska" || (cur.other[k] || "").length > 1)) && cur.e.length > 0 && cur.b !== null && cur.s !== null;
+    const has = k => Array.isArray(cur[k]) ? cur[k].length > 0 : !!cur[k];
+    const isOther = k => Array.isArray(cur[k]) ? cur[k].includes("baska") : cur[k] === "baska";
+    const need = ["d", "k", "h", "f", "e"].every(k => has(k) && (!isOther(k) || (cur.other[k] || "").length > 1)) && cur.b !== null && cur.s !== null;
     $("b-next").disabled = !need;
   }
   function next() {
     const n = S.order[S.i];
-    const code = ["d", "k", "h", "f"].map(k => k + ":" + cur[k] + (cur[k] === "baska" ? "=" + (cur.other[k] || "").replace(/[|:=]/g, " ") : "")).join("|") + "|e:" + cur.e.join("+") + "|b:" + cur.b + "|s:" + cur.s;
+    const val = k => (Array.isArray(cur[k]) ? cur[k] : [cur[k]]).map(v => v === "baska" ? "baska=" + (cur.other[k] || "").replace(/[|:=+]/g, " ") : v).join("+");
+    const code = ["d", "k", "h", "f"].map(k => k + ":" + val(k)).join("|") + "|e:" + val("e") + "|b:" + cur.b + "|s:" + cur.s;
     S.tells[n] = { sira: S.i + 1, code, sel: JSON.parse(JSON.stringify(cur)), text: $("txt").value.trim(), ms: Date.now() - S.tShow };
     S.i++;
     if (S.i < S.order.length) tell(); else { buildRead(); show("s-read"); }
@@ -298,7 +324,7 @@
         const b = document.createElement("button"); b.className = "thumb"; b.setAttribute("aria-pressed", "false"); b.dataset.n = n;
         b.innerHTML = `<img src="img/${n}.jpg" alt="Dizideki görüntü"><span class="t"></span>`;
         const tl = S.tells[n] || {}, sl = tl.sel || {};
-        const hat = sl.h === "baska" ? (sl.other || {}).h : (LBL.h[sl.h] || "");
+        const hat = [].concat(sl.h || []).map(v => v === "baska" ? (sl.other || {}).h : (LBL.h[v] || "")).filter(Boolean).join(", ");
         b.querySelector(".t").textContent = [hat, tl.text].filter(Boolean).join(" · ");
         row.appendChild(b);
       });
@@ -323,7 +349,7 @@
 
   function payload() {
     const cev = [];
-    // görsel satırları: secilen = "d:..|k:..|h:..|f:..|e:a+b|b:0-100|s:0-1.25" (d değişen, k konum, h hatırlattığı, f ilk dikkat, e eylemler, b kendi boyu: 0 küçülmüş/50 olağan/100 büyümüş, s masa üstünün bedende yeri: 0 ayak, 1 baş üstü), neden = isteğe bağlı not
+    // görsel satırları: secilen = "d:a+b|k:..|h:a+b|f:a+b|e:a+b|b:0-100|s:0-1.25" (d değişen, k konum, h hatırlattığı, f ilk dikkat, e eylemler, b kendi boyu: 0 küçülmüş/50 olağan/100 büyümüş, s masa üstünün bedende yeri: 0 ayak, 1 baş üstü), neden = isteğe bağlı not
     S.order.forEach(n => { const t = S.tells[n]; cev.push({ sira: t.sira, sol: n, sag: "secim", secilen: t.code, ms: t.ms, neden: t.text }); });
     ["magritte", "gulliver"].forEach((m, k) => cev.push({ sira: 101 + k, sol: "okuma", sag: m, secilen: S.reads[k].secilen, ms: S.readMs, neden: S.reads[k].neden }));
     cev.push({ sira: 110, sol: "bakis", sag: "", secilen: S.ans.bakis || "", ms: 0, neden: "" });
